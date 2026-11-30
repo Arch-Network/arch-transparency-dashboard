@@ -124,6 +124,72 @@ export interface RawProtocolLending {
   bad_debt_usd: string | null
 }
 
+export interface RawProtocolUsers {
+  as_of: string
+  days: number
+  summary: {
+    total_users: number
+    dau: number
+    dau_previous: number
+    wau: number
+    wau_previous: number
+    mau: number
+    mau_previous: number
+    new_users_24h: number
+    new_users_7d: number
+    new_users_30d: number
+    returning_users_24h: number
+    returning_users_7d: number
+    returning_users_30d: number
+    funded_wallets: number
+  }
+  funded_by_product: {
+    lend_suppliers: number
+    lend_borrowers: number
+    vault_holders: number
+    clamm_lps: number
+    perps_accounts: number
+  }
+  by_product: {
+    id: string
+    label: string
+    total_users: number
+    dau: number
+    dau_previous: number
+    wau: number
+    mau: number
+  }[]
+  daily: {
+    t: string
+    active: number
+    new: number
+    cumulative: number
+  }[]
+}
+
+export interface RawProgramUserWindow {
+  value: number | null
+  previous: number | null
+}
+
+export interface RawProgramEntry {
+  program_id: string
+  name: string
+  decoders: string[]
+  users?: {
+    source: string
+    '24h': RawProgramUserWindow
+    '7d': RawProgramUserWindow
+    '30d': RawProgramUserWindow
+    total: number | null
+  }
+}
+
+export interface RawProgramsResponse {
+  as_of: string
+  programs: RawProgramEntry[]
+}
+
 /** A chart row: `t` plus one decimal-string column per stream. Protocol
  * charts name their columns and serve each bucket's closing state; a bank
  * chart serves `v`, the bucket's time-weighted average. */
@@ -151,6 +217,10 @@ export interface AnalyticsData {
   lending: RawProtocolLending
   /** Null where this analytics build does not serve the route. */
   loanBook: RawLoanBook | null
+  /** Null where this analytics build does not yet serve `GET /v1/protocol/users`. */
+  protocolUsers: RawProtocolUsers | null
+  /** Null where this analytics build does not serve `GET /v1/programs`. */
+  programs: RawProgramsResponse | null
   tvlDaily: ChartRow[]
   tvlHourly: ChartRow[]
   /** `volume_usd` is pool swaps. `propamm_volume_usd` is PropAMM fills, a
@@ -209,6 +279,8 @@ export async function fetchAnalytics(get: GetJson, cfg: Config, now: Date): Prom
     vaults,
     lending,
     loanBook,
+    protocolUsers,
+    programs,
     tvlDaily,
     tvlHourly,
     volumeDaily,
@@ -224,6 +296,8 @@ export async function fetchAnalytics(get: GetJson, cfg: Config, now: Date): Prom
     get<{ vaults: RawVault[] }>('/v1/vaults').then((r) => r.vaults),
     get<RawProtocolLending>('/v1/protocol/lending'),
     orNullIfNotServed(get<RawLoanBook>('/v1/lending/positions')),
+    orNullIfNotServed(get<RawProtocolUsers>('/v1/protocol/users?days=90')),
+    orNullIfNotServed(get<RawProgramsResponse>('/v1/programs')),
     daily('tvl'),
     hourly('tvl', hourlyFrom),
     daily('volume'),
@@ -262,6 +336,8 @@ export async function fetchAnalytics(get: GetJson, cfg: Config, now: Date): Prom
     vaults,
     lending,
     loanBook,
+    protocolUsers,
+    programs,
     tvlDaily,
     tvlHourly,
     volumeDaily,

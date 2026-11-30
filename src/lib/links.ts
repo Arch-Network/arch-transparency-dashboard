@@ -24,6 +24,8 @@ export function analyticsLinks(meta: SnapshotMeta) {
     vaults: `${base}/v1/vaults`,
     loanBook: `${base}/v1/lending/positions`,
     lendingTotals: `${base}/v1/protocol/lending`,
+    protocolUsers: `${base}/v1/protocol/users?days=90`,
+    programs: `${base}/v1/programs`,
     bankDaily: (bank: string, metric: BankMetric) =>
       `${base}/v1/markets/${bank}/chart?metric=${metric}&interval=1d&from=${from}`,
     bankCurve: (bank: string) => `${base}/v1/markets/${bank}/curve`,
@@ -33,6 +35,19 @@ export function analyticsLinks(meta: SnapshotMeta) {
 }
 
 type ExplorerPage = 'accounts' | 'tokens' | 'programs'
+
+/** Links to the Arch Perps engine's public HTTP routes, or null when unconfigured. */
+export function perpsLinks(meta: SnapshotMeta) {
+  const base = meta.perps_api_url
+  if (!base) return null
+  return {
+    info: `${base}/v1/info`,
+    stats: `${base}/v1/stats`,
+    markets: `${base}/v1/markets`,
+    health: `${base}/health`,
+    funding: (marketId: number) => `${base}/v1/funding?market=${marketId}&limit=288`,
+  }
+}
 
 /** An Arch Explorer page for an address (hex), or null where the explorer's
  * pages are not linked on this network. */

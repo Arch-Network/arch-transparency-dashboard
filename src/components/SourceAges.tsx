@@ -11,10 +11,8 @@ interface Props {
  * which build served it. */
 export default function SourceAges({ data, ago }: Props) {
   const { meta, chain } = data
-  /** A time, and how long before the snapshot's assembly it was. */
   const at = (iso: string) => `${fmtClock(iso)} (${fmtSpan(Date.parse(meta.as_of) - Date.parse(iso))} earlier)`
   const number = (n: number) => n.toLocaleString('en-US')
-  /** The markets priced from Coinbase, by the hour their price belongs to. */
   const coinbase = new Map<string, string[]>()
   for (const { symbol, price } of data.lend.markets)
     if (price?.source === 'coinbase' && price.as_of) coinbase.set(price.as_of, [...(coinbase.get(price.as_of) ?? []), symbol])
@@ -57,11 +55,52 @@ export default function SourceAges({ data, ago }: Props) {
           },
         ]
       : []),
+    ...(data.perps || meta.degraded.includes('perps')
+      ? [
+          {
+            source: 'Arch Perps Engine',
+            state: data.perps
+              ? `Read ${fmtTs(data.perps.read_at)} · batch #${number(data.perps.settle_seq)}`
+              : 'Did not answer: perpetuals figures are left out',
+            detail: data.perps
+              ? `${number(data.perps.markets_priced)}/${number(data.perps.markets_total)} markets priced · ` +
+                `${number(data.perps.markets_quoted)} quoted` +
+                (data.perps.build_sha ? ` · build ${data.perps.build_sha.slice(0, 7)}` : '')
+              : undefined,
+          },
+        ]
+      : []),
+    ...(data.theya || meta.degraded.includes('theya')
+      ? [
+          {
+            source: 'Theya Bitcoin roster',
+            state: !data.theya
+              ? 'Did not answer: Theya holdings are left out'
+              : data.theya.scan_started_at
+                ? `Last complete scan began ${at(data.theya.scan_started_at)}`
+                : 'No complete roster scan stored yet',
+            detail: data.theya
+              ? [
+                  data.theya.address_count !== null ? `${number(data.theya.address_count)} mainnet BTC addresses` : null,
+                  data.theya.job_status === 'failed' ? 'latest scan attempt failed' : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || undefined
+              : undefined,
+          },
+        ]
+      : []),
     ...(coinbase.size > 0
       ? [
           {
             source: 'Coinbase prices',
-            state: [...coinbase].map(([hour, symbols]) => `${fmtList(symbols)}: hour from ${fmtClock(hour)}`).join('; '),
+            state: [...coinbase]
+              .map(([hour, symbols]) =>
+                symbols.length > 4
+                  ? `${symbols.length} tokens: hour from ${fmtClock(hour)}`
+                  : `${fmtList(symbols)}: hour from ${fmtClock(hour)}`,
+              )
+              .join('; '),
             detail: 'The running close of that hour’s candle, for each token',
           },
         ]
@@ -69,12 +108,12 @@ export default function SourceAges({ data, ago }: Props) {
   ]
 
   return (
-    <dl className="space-y-3 text-[13px]">
+    <dl className="divide-y divide-line text-[12px]">
       {rows.map((r) => (
-        <div key={r.source}>
-          <dt className="text-xs text-ink-2">{r.source}</dt>
-          <dd className="num text-ink">{r.state}</dd>
-          {r.detail && <dd className="num text-xs text-ink-2">{r.detail}</dd>}
+        <div key={r.source} className="py-1.5 first:pt-0 last:pb-0">
+          <dt className="text-[11px] font-medium text-ink-3">{r.source}</dt>
+          <dd className="num mt-0.5 text-[12.5px] font-medium text-ink">{r.state}</dd>
+          {r.detail && <dd className="num mt-0.5 text-[11.5px] text-ink-2">{r.detail}</dd>}
         </div>
       ))}
     </dl>

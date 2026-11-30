@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:server": "tsc -p tsconfig.server.json",
+    "start": "node dist-server/server/start.js",
     "check": "tsx scripts/check-snapshot.ts",
     "test:panel": "npm run build && tsx scripts/panel-test.ts",
     "preview": "vite preview"

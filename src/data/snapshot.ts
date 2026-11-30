@@ -14,6 +14,24 @@
 // are percentages (12.5 means 12.5%). Daily series use UTC dates `YYYY-MM-DD`,
 // oldest first, with no gaps.
 
+import type { PerpsSnapshot } from './perps.js'
+import type { TheyaData } from './theya.js'
+import type { ProtocolUsers } from './users.js'
+
+export type {
+  PerpsFundingPoint,
+  PerpsFundingSeries,
+  PerpsMarket,
+  PerpsMarketClass,
+  PerpsOnChain,
+  PerpsSnapshot,
+  PerpsSplit,
+  PerpsUnderlying,
+} from './perps.js'
+
+export type { TheyaCompositionPart, TheyaData, TheyaJobStatus, TheyaStatus, TheyaUserStats } from './theya.js'
+export type { FundedByProduct, ProductUsers, ProtocolUsers, ProtocolUserSummary, UsersDaily } from './users.js'
+
 export type Network = 'mainnet' | 'testnet'
 
 export interface SnapshotMeta {
@@ -41,9 +59,12 @@ export interface SnapshotMeta {
   /** Base URL of the Arch Explorer's pages, for links to an address, token or
    * program. Null on a network where its page addresses are not verified. */
   explorer_url: string | null
+  /** Base URL of the Arch Perps engine API these figures were read from, for
+   * direct links. Null when perps is not configured on this deployment. */
+  perps_api_url: string | null
 }
 
-export type ProgramId = 'swap' | 'lend' | 'vaults' | 'propamm'
+export type ProgramId = 'swap' | 'lend' | 'vaults' | 'propamm' | 'perps'
 
 /** One Arch Prime program and the transactions that named it. */
 export interface ProgramActivity {
@@ -480,4 +501,15 @@ export interface Snapshot {
   /** Null on a network with no bridge accounts to read, and when the read
    * failed: `meta.degraded` then names `bridges`. */
   bridges: Bridges | null
+  /** Null when the perps engine is not configured or did not answer:
+   * `meta.degraded` then names `perps`. */
+  perps: PerpsSnapshot | null
+  /** Confirmed Bitcoin held across the tracked Theya mainnet roster, read from
+   * `/v1/prime-transparency`. Null when disabled or when the upstream failed
+   * (`meta.degraded` then names `theya`). */
+  theya: TheyaData | null
+  /** Protocol-wide user activity (total users, DAU/WAU/MAU, daily series) and
+   * funded wallets ("wallets with money in them"), read from `/v1/protocol/users`
+   * or falling back to `/v1/programs`. Null on older builds serving neither. */
+  users: ProtocolUsers | null
 }

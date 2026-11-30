@@ -11,6 +11,7 @@ invented or assumed without saying so.
 |---|---|---|
 | Overview | `#overview` | TVL and its parts, volume, swap fees, lender interest, each product, chain activity, and where to check every figure |
 | Markets | `#markets` | Arch Lend markets with rates and rate models, swap pools, vaults |
+| Perps | `#perps` | Perpetual futures: open interest, 24 h volume, funding rates, maker equity & margin backing, on-chain exchange vault collateral, and every live market |
 | Risk | `#risk` | Debt, loan health, a BTC price stress test, borrower concentration, liquidity by market, risk parameters, the record to date, and what aBTC is |
 | ArchUSD | `#archusd` | aUSD supply, what aUSD is and who can create it, how it is valued, transfers, its lending market |
 | Methodology | `#methodology` | The definition of every figure |
@@ -24,8 +25,9 @@ with `VITE_FEATURE_ARCHUSD=false` to hide it.
 | Source | What it provides |
 |---|---|
 | Arch Prime Analytics API | Protocol figures: TVL, volume, fees, interest, markets, the loan book, pools, vaults |
+| Arch Perps Engine API | Perpetuals figures: open interest, 24 h volume, funding rates & history, maker backing, insurance fund, fees, and live market quotes |
 | Arch Explorer API | Chain activity, token supply and holders, aUSD transfers |
-| Arch RPC | The aUSD and BTC bridge programs' settings, read from their own accounts |
+| Arch RPC | The aUSD/BTC bridge settings and the on-chain perps `Exchange` account (vault collateral, settlement seq, escape-hatch delay, pause state) |
 
 The page shows how old each source's data is, links each panel to the place its
 figures can be read first-hand, and offers the daily series as CSV.
@@ -62,11 +64,12 @@ environment (`server/config.ts`):
 | Variable | Default |
 |---|---|
 | `ARCH_NETWORK` | `mainnet` (`testnet` is the alternative) |
-| `ANALYTICS_BASE_URL` | `https://apid-mainnet.up.railway.app` |
+| `ANALYTICS_BASE_URL` | `https://analytics.arch.network` (`https://analytics.dev.arch.network` on testnet) |
 | `EXPLORER_BASE_URL` | `https://explorer.arch.network/api/v1/<network>` |
 | `EXPLORER_API_KEY` | none; the explorer rate-limits harder without one |
 | `ARCH_RPC_URL` | `https://rpc.mainnet.arch.network` (mainnet only) |
-| `ABTC_MINT`, `AUSD_MINT`, `CLAMM_PROGRAM_ID`, `ARCH_LEND_PROGRAM_ID`, `VAULTS_PROGRAM_ID`, `PROPAMM_PROGRAM_ID` | the mainnet addresses |
+| `PERPS_BASE_URL` | `https://perps.arch.network` (`https://perps.arch.network/testnet` on testnet; set empty to disable) |
+| `ABTC_MINT`, `AUSD_MINT`, `CLAMM_PROGRAM_ID`, `ARCH_LEND_PROGRAM_ID`, `VAULTS_PROGRAM_ID`, `PROPAMM_PROGRAM_ID`, `PERPS_PROGRAM_ID` | the mainnet addresses |
 | `HISTORY_START` | `2026-10-15T00:00:00Z` |
 
 ## Build and check
@@ -86,15 +89,21 @@ analytics build, an older one, and each source failing. The fixture is test
 data. Nothing the page or the function loads imports it, so it is in neither
 the browser bundle nor the deployed function.
 
-## Deploy
+## Deploy (AWS ECS)
 
-Vercel builds the page with `npm run build` into `dist/` and deploys
-`api/snapshot.ts` as a function (`vercel.json`).
+The container (`Dockerfile`) builds the Vite bundle into `dist/` and compiles
+`server/start.ts` into `dist-server/`, serving static assets, `/healthz`, and
+`/api/snapshot` on port `8080` behind AWS ECS Express Gateway Service +
+CloudFront (`arch-infrastructure/terraform/35_transparency_dashboard`).
 
 ```bash
-vercel          # preview
-vercel --prod   # production
+npm run check && npm run build && npm run build:server
+npm start
 ```
+
+Deploys run via `.github/workflows/deploy-aws.yml` using GitHub OIDC:
+- `dev` (`transparency.dev.arch.network`): deploys automatically on `main` after CI passes.
+- `prod` (`transparency.arch.network`): deployed manually from `main` via `workflow_dispatch` (`stage=prod`).
 
 ## Layout
 
