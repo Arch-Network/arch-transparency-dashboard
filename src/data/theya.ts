@@ -7,6 +7,18 @@ export type TheyaStatus = 'available' | 'stale' | 'incomplete' | 'unavailable'
 
 export type TheyaJobStatus = 'success' | 'failed'
 
+export interface TheyaUserStats {
+  total_users: number
+  active_vaults: number
+  funded_vaults: number
+  funded_users: number
+  active_users_24h: number
+  active_users_7d: number
+  active_users_30d: number
+  reported_at: string | null
+  checked_at: string | null
+}
+
 export interface TheyaCompositionPart {
   key: 'theya' | 'ausd' | 'abtc' | 'other'
   label: string
@@ -64,4 +76,7 @@ export interface TheyaData {
   notes: string[]
   /** Public endpoint URL these figures were read from (never includes tokens). */
   source_url: string
+  /** Aggregate zero-PII Theya user & funded-vault counts from `shared:theya_user_stats`,
+   * null until the dynamic roster ingest publishes them. */
+  user_stats: TheyaUserStats | null
 }

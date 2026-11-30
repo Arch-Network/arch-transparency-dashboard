@@ -115,6 +115,18 @@ export const definitions = {
     short: 'Transactions naming each program in the explorer’s last 24 hourly buckets. One calling two programs counts under both, so the rows do not add up.',
     long: 'The number of Arch transactions that named each Arch Prime program, from the Arch Explorer, over its last 24 hourly buckets: the current hour so far and the 23 before it, so between 23 and 24 hours. A transaction that calls two programs counts under both, so the rows are not parts of a total. They are a small share of all transactions on Arch, which the network figures beside them count.',
   },
+  protocolUsers: {
+    id: 'protocol-users',
+    term: 'Arch Prime users & DAU',
+    short: 'Distinct wallet addresses acting across Arch Prime products (Arch Swap, Arch Lend, Arch Vaults, PropAMM, Bridges, Swap Router, and Arch Perps), excluding automated operator settlements.',
+    long: 'Unique wallet addresses observed across decoded Arch Prime user actions: swaps, liquidity additions/removals and fee collections (excluding protocol fees), lending deposits/withdrawals/borrows/repays, vault mints/redemptions, PropAMM fills, bridge deposits and withdrawal requests, router swaps, and perps collateral deposits/withdrawals (excluding automated 1-minute operator settlement batches). When served by `/v1/protocol/users`, totals and DAU/WAU/MAU are deduplicated across all products so a wallet using multiple products counts once. On older analytics builds without `/v1/protocol/users`, per-program decoded totals from `/v1/programs` are shown instead and labeled accordingly.',
+  },
+  fundedWallets: {
+    id: 'funded-wallets',
+    term: 'Funded wallets',
+    short: 'Distinct wallets currently holding positive funds in at least one Arch Prime product (Arch Lend supply, Arch Vaults shares, active CLAMM liquidity, or Arch Perps collateral).',
+    long: 'Deduplicated count of wallets holding positive value right now across decoded Arch Prime products: open Arch Lend accounts with at least one asset share, Arch Vaults share-holder wallets (excluding escrow, lending liquidity vaults, and CLAMM pool vaults), CLAMM positions with net positive liquidity, and Arch Perps collateral accounts with positive balance. A wallet funded in multiple products counts once in the protocol headline and once in each product row of the breakdown.',
+  },
   blockTime: {
     id: 'block-time',
     term: 'Average block time',
@@ -344,6 +356,8 @@ export function definitionEntries(snapshot: Snapshot): Definition[] {
     definitions.vaultAssets,
     definitions.navPerShare,
     definitions.feeApr,
+    definitions.protocolUsers,
+    definitions.fundedWallets,
     definitions.programTransactions,
     definitions.blockTime,
     definitions.tps,
@@ -354,6 +368,7 @@ export function definitionEntries(snapshot: Snapshot): Definition[] {
     definitions.bridgeSettings,
     theyaDefinitions.theyaHoldings,
     theyaDefinitions.combinedAssets,
+    theyaDefinitions.theyaUsers,
     live.pricing,
     ...perpsDefinitionList,
   ]

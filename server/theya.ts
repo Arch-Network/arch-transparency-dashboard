@@ -1,4 +1,4 @@
-import type { TheyaCompositionPart, TheyaData, TheyaJobStatus, TheyaStatus } from '../src/data/theya.js'
+import type { TheyaCompositionPart, TheyaData, TheyaJobStatus, TheyaStatus, TheyaUserStats } from '../src/data/theya.js'
 import type { GetJson } from './http.js'
 
 // Fetches and parses Theya Bitcoin holdings from Arch Prime Analytics'
@@ -181,6 +181,46 @@ export function parseTheya(raw: RawPrimeTransparency, sourceUrl: string): TheyaD
     computed_at: isoOrNull(raw.computed_at),
     notes,
     source_url: sourceUrl,
+    user_stats: parseUserStats(metadata['shared:theya_user_stats']),
+  }
+}
+
+function nonNegInt(raw: unknown): number | null {
+  if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0) return null
+  return raw
+}
+
+function parseUserStats(raw: unknown): TheyaUserStats | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  const total_users = nonNegInt(r.total_users)
+  const active_vaults = nonNegInt(r.active_vaults)
+  const funded_vaults = nonNegInt(r.funded_vaults)
+  const funded_users = nonNegInt(r.funded_users)
+  const active_users_24h = nonNegInt(r.active_users_24h)
+  const active_users_7d = nonNegInt(r.active_users_7d)
+  const active_users_30d = nonNegInt(r.active_users_30d)
+  if (
+    total_users === null ||
+    active_vaults === null ||
+    funded_vaults === null ||
+    funded_users === null ||
+    active_users_24h === null ||
+    active_users_7d === null ||
+    active_users_30d === null
+  ) {
+    return null
+  }
+  return {
+    total_users,
+    active_vaults,
+    funded_vaults,
+    funded_users,
+    active_users_24h,
+    active_users_7d,
+    active_users_30d,
+    reported_at: typeof r.reported_at === 'string' ? isoOrNull(r.reported_at) : null,
+    checked_at: typeof r.checked_at === 'string' ? isoOrNull(r.checked_at) : null,
   }
 }
 

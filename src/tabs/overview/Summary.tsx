@@ -13,7 +13,7 @@ import { theyaDefinitions } from '../../lib/theyaDefinitions'
  * 2) Dense single-row horizontal MetricsBar surfacing Theya BTC, Perps, Lending & Chain stats.
  */
 export default function Summary({ data }: { data: Snapshot }) {
-  const { overview, series, lend, chain, tokens, perps, theya } = data
+  const { overview, series, lend, chain, tokens, perps, theya, users } = data
   const live = liveDefinitions(data)
   const href = usePageHref()
   const book = lend.loan_book
@@ -23,6 +23,42 @@ export default function Summary({ data }: { data: Snapshot }) {
   const busiest = [...lend.markets].sort((a, b) => (b.borrowed_usd ?? 0) - (a.borrowed_usd ?? 0))[0]
 
   const stripItems: MetricBarItem[] = [
+    ...(users
+      ? [
+          {
+            label: users.method === 'protocol' ? 'Total Users' : 'Program Users',
+            value: fmtNum(users.summary.total_users),
+            sub: `${fmtNum(users.summary.dau)} DAU · ${fmtNum(users.summary.mau)} MAU`,
+            definition: definitions.protocolUsers,
+            href: href('overview', 'users'),
+          },
+          ...(users.summary.funded_wallets !== null
+            ? [
+                {
+                  label: 'Funded Wallets',
+                  value: fmtNum(users.summary.funded_wallets),
+                  sub:
+                    users.summary.funded_share_pct !== null
+                      ? `${fmtPct(users.summary.funded_share_pct, 1)} of users`
+                      : 'holding funds',
+                  definition: definitions.fundedWallets,
+                  href: href('overview', 'users'),
+                },
+              ]
+            : []),
+        ]
+      : []),
+    ...(theya?.user_stats
+      ? [
+          {
+            label: 'Theya Funded Vaults',
+            value: fmtNum(theya.user_stats.funded_vaults),
+            sub: `${fmtNum(theya.user_stats.total_users)} users · ${fmtNum(theya.user_stats.active_users_24h)} DAU`,
+            definition: theyaDefinitions.theyaUsers,
+            href: href('overview', 'users'),
+          },
+        ]
+      : []),
     ...(theya && theya.btc !== null
       ? [
           {

@@ -241,6 +241,72 @@ export const analytics: AnalyticsData = {
     bad_debt_usd: null,
   },
   loanBook,
+  protocolUsers: {
+    as_of: '2026-11-04T12:30:00Z',
+    days: 90,
+    summary: {
+      total_users: 500,
+      dau: 60,
+      dau_previous: 50,
+      wau: 180,
+      wau_previous: 150,
+      mau: 340,
+      mau_previous: 290,
+      new_users_24h: 15,
+      new_users_7d: 70,
+      new_users_30d: 210,
+      returning_users_24h: 45,
+      returning_users_7d: 110,
+      returning_users_30d: 130,
+      funded_wallets: 200,
+    },
+    funded_by_product: {
+      lend_suppliers: 120,
+      lend_borrowers: 40,
+      vault_holders: 65,
+      clamm_lps: 30,
+      perps_accounts: 20,
+    },
+    by_product: [
+      { id: 'swap', label: 'Arch Swap (CLAMM)', total_users: 350, dau: 40, dau_previous: 32, wau: 120, mau: 240 },
+      { id: 'lend', label: 'Arch Lend', total_users: 220, dau: 25, dau_previous: 20, wau: 90, mau: 170 },
+    ],
+    daily: [
+      { t: day(1), active: 30, new: 10, cumulative: 470 },
+      { t: day(2), active: 40, new: 8, cumulative: 478 },
+      { t: day(3), active: 50, new: 7, cumulative: 485 },
+      { t: day(4), active: 60, new: 15, cumulative: 500 },
+    ],
+  },
+  programs: {
+    as_of: '2026-11-04T12:30:00Z',
+    programs: [
+      {
+        program_id: 'swap-program',
+        name: 'Arch Swap',
+        decoders: ['clamm'],
+        users: {
+          source: 'decoded',
+          '24h': { value: 40, previous: 32 },
+          '7d': { value: 120, previous: 100 },
+          '30d': { value: 240, previous: 200 },
+          total: 350,
+        },
+      },
+      {
+        program_id: 'lend-program',
+        name: 'Arch Lend',
+        decoders: ['arch_lend'],
+        users: {
+          source: 'decoded',
+          '24h': { value: 25, previous: 20 },
+          '7d': { value: 90, previous: 80 },
+          '30d': { value: 170, previous: 150 },
+          total: 220,
+        },
+      },
+    ],
+  },
   // No row on the 2nd: its levels hold the 1st's.
   tvlDaily: [
     { t: day(1), swap_liquidity_usd: '1000', lend_available_usd: '10000', vault_assets_usd: '5000' },

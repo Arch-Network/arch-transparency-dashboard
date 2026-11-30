@@ -16,6 +16,8 @@ export const olderAnalytics: AnalyticsData = {
   ...analytics,
   version: { ...analytics.version, data_revision: 16 },
   loanBook: null,
+  protocolUsers: null,
+  programs: null,
   markets: analytics.markets.map((m) => {
     const { emode: _, ...config } = m.config
     return { ...m, config }

@@ -248,6 +248,17 @@ export default function TheyaHoldings({ data }: { data: Snapshot }) {
                       btc_price_usd: theya.btc_price_usd,
                       combined_assets_usd: theya.total_assets_usd,
                       combined_assets_change_24h_pct: theya.total_assets_change_24h_pct,
+                      ...(theya.user_stats
+                        ? {
+                            theya_total_users: theya.user_stats.total_users,
+                            theya_active_vaults: theya.user_stats.active_vaults,
+                            theya_funded_vaults: theya.user_stats.funded_vaults,
+                            theya_funded_users: theya.user_stats.funded_users,
+                            theya_active_users_24h: theya.user_stats.active_users_24h,
+                            theya_active_users_7d: theya.user_stats.active_users_7d,
+                            theya_active_users_30d: theya.user_stats.active_users_30d,
+                          }
+                        : {}),
                     },
                   ],
                 }
@@ -315,6 +326,31 @@ export default function TheyaHoldings({ data }: { data: Snapshot }) {
         />
         <HeadlineMetric size="figure" label="Last Complete Scan" value={scan.value} note={scan.note} />
       </div>
+
+      {theya.user_stats && (
+        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-line pt-4 text-[12px] sm:grid-cols-4">
+          <div>
+            <dt className="text-[11px] font-medium text-ink-3">Theya Users</dt>
+            <dd className="num mt-0.5 text-[14px] font-semibold text-ink">{fmtNum(theya.user_stats.total_users)}</dd>
+            <dd className="num text-[11px] text-ink-3">{fmtNum(theya.user_stats.active_vaults)} vaults</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-medium text-ink-3">Funded Vaults</dt>
+            <dd className="num mt-0.5 text-[14px] font-semibold text-ink">{fmtNum(theya.user_stats.funded_vaults)}</dd>
+            <dd className="num text-[11px] text-ink-3">{fmtNum(theya.user_stats.funded_users)} funded users</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-medium text-ink-3">Active (24h)</dt>
+            <dd className="num mt-0.5 text-[14px] font-semibold text-ink">{fmtNum(theya.user_stats.active_users_24h)}</dd>
+            <dd className="num text-[11px] text-ink-3">{fmtNum(theya.user_stats.active_users_7d)} in 7d</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-medium text-ink-3">Active (30d)</dt>
+            <dd className="num mt-0.5 text-[14px] font-semibold text-ink">{fmtNum(theya.user_stats.active_users_30d)}</dd>
+            <dd className="num text-[11px] text-ink-3">non-cancelled txs</dd>
+          </div>
+        </dl>
+      )}
 
       <CompositionBars theya={theya} />
     </Panel>

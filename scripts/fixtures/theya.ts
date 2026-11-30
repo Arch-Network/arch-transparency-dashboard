@@ -66,6 +66,17 @@ export const primeTransparencyFixture: RawPrimeTransparency = {
         },
       },
     },
+    'shared:theya_user_stats': {
+      total_users: 4200,
+      active_vaults: 3100,
+      funded_vaults: 1450,
+      funded_users: 1280,
+      active_users_24h: 42,
+      active_users_7d: 195,
+      active_users_30d: 540,
+      reported_at: '2026-11-04T10:00:00Z',
+      checked_at: '2026-11-04T11:00:00Z',
+    },
   },
   ingestion: [
     {

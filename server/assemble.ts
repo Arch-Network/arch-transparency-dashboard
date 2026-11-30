@@ -9,6 +9,7 @@ import { buildPerps, type PerpsData } from './perps.js'
 import { buildPools, buildVaults } from './products.js'
 import { dayAxis, dayOf, flowByDay, num, runningTotal, sum } from './series.js'
 import { protocolTvl, type TvlReadings } from './tvl.js'
+import { buildUsers } from './users.js'
 
 // Pure mapping from the upstream payloads to the dashboard's contract.
 // No I/O here, so a fixture can pin every derived figure
@@ -62,6 +63,7 @@ export function assemble(
     bridges,
     perps: perpsData && buildPerps(perpsData, perpsSymbolOf, now),
     theya,
+    users: buildUsers(a.protocolUsers, a.programs, now),
   }
 }
 

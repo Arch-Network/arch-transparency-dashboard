@@ -8,6 +8,7 @@ import Products from './overview/Products'
 import RiskSnapshot from './overview/RiskSnapshot'
 import Summary from './overview/Summary'
 import TheyaHoldings from './overview/TheyaHoldings'
+import UsersAndWallets from './overview/UsersAndWallets'
 import Verification from './overview/Verification'
 
 /**
@@ -15,10 +16,11 @@ import Verification from './overview/Verification'
  * Arch Prime's design system, seamlessly integrating Arch Perps and Theya BTC holdings:
  * 1) Hero 4-card KPI strip + compact secondary MetricsBar
  * 2) 2-col Charts: TVL Over Time | Daily Volume (with cumulative overlay)
- * 3) 2-col Charts: Daily Swap Fees | Interest Earned by Lenders
- * 4) 2-col Breakdown: Supplied & Borrowed by Asset | Available Liquidity
- * 5) 2-col Ecosystem: Theya Bitcoin Holdings | Products & Venues (incl. Perps)
- * 6) Compact Risk Snapshot, Live Chain Activity (when Explorer answers), Verification & CSVs
+ * 3) Users & Funded Wallets (DAU/WAU/MAU, funded wallets by product, Theya users/vaults)
+ * 4) 2-col Charts: Daily Swap Fees | Interest Earned by Lenders
+ * 5) 2-col Breakdown: Supplied & Borrowed by Asset | Available Liquidity
+ * 6) 2-col Ecosystem: Theya Bitcoin Holdings | Products & Venues (incl. Perps)
+ * 7) Compact Risk Snapshot, Live Chain Activity (when Explorer answers), Verification & CSVs
  */
 export default function Overview({ data }: { data: Snapshot }) {
   const showTheya = Boolean(data.theya || data.meta.degraded.includes('theya'))
@@ -31,6 +33,7 @@ export default function Overview({ data }: { data: Snapshot }) {
       />
       <Summary data={data} />
       <Capital data={data} />
+      <UsersAndWallets data={data} />
       <Activity data={data} />
       <MarketBreakdown data={data} />
       {showTheya ? (

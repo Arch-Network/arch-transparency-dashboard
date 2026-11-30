@@ -627,6 +627,17 @@ check('theya holdings are parsed from /v1/prime-transparency with scan metadata 
   assert.equal(theya.scan_completed_at, '2026-11-04T11:00:00Z')
   assert.equal(theya.job_status, 'success')
   assert.equal(theya.job_error, null)
+  assert.deepEqual(theya.user_stats, {
+    total_users: 4200,
+    active_vaults: 3100,
+    funded_vaults: 1450,
+    funded_users: 1280,
+    active_users_24h: 42,
+    active_users_7d: 195,
+    active_users_30d: 540,
+    reported_at: '2026-11-04T10:00:00Z',
+    checked_at: '2026-11-04T11:00:00Z',
+  })
   assert.deepEqual(
     theya.composition.map((p) => [p.key, p.usd, p.btc]),
     [
@@ -677,6 +688,40 @@ check('theya stale zero is treated as unread pending rather than 0 BTC, and fail
 
 check('nothing under server/ or api/ imports from scripts/, where the fixtures are', () => {
   assert.deepEqual(importsInto(fileURLToPath(new URL('..', import.meta.url)), ['server', 'api'], 'scripts'), [])
+})
+
+check('protocol users and funded wallets are projected from /v1/protocol/users with a /v1/programs fallback', () => {
+  const u = current.users
+  assert.ok(u)
+  assert.equal(u.method, 'protocol')
+  assert.equal(u.summary.total_users, 500)
+  assert.equal(u.summary.dau, 60)
+  near(u.summary.dau_change_pct, 20, 'dau_change_pct')
+  assert.equal(u.summary.funded_wallets, 200)
+  near(u.summary.funded_share_pct, 40, 'funded_share_pct')
+  assert.deepEqual(u.funded_by_product, {
+    lend_suppliers: 120,
+    lend_borrowers: 40,
+    vault_holders: 65,
+    clamm_lps: 30,
+    perps_accounts: 20,
+  })
+  assert.equal(u.daily.length, 4)
+  assert.deepEqual(u.daily[3], { date: '2026-11-04', active: 60, new_users: 15, cumulative: 500 })
+
+  // Older build without /v1/protocol/users falls back to decoded /v1/programs rows.
+  const fallback = assemble({ ...analytics, protocolUsers: null }, explorer, bridges, config, NOW, perpsFixture).users
+  assert.ok(fallback)
+  assert.equal(fallback.method, 'programs_fallback')
+  assert.equal(fallback.summary.total_users, 570)
+  assert.equal(fallback.summary.dau, 65)
+  near(fallback.summary.dau_change_pct, ((65 - 52) / 52) * 100, 'fallback dau_change_pct')
+  assert.equal(fallback.summary.funded_wallets, null)
+  assert.equal(fallback.funded_by_product, null)
+  assert.equal(fallback.daily.length, 0)
+
+  // Older build serving neither route leaves users null.
+  assert.equal(older.users, null)
 })
 
 let failed = 0

@@ -17,4 +17,11 @@ export const theyaDefinitions = {
       'Total aUSD, aBTC, confirmed Theya BTC and other bridged assets (aETH, aHYPE) valued at Arch Prime Analytics’ reference prices (O01). Separate from protocol TVL.',
     long: 'Combined USD value published as O01 by Arch Prime Analytics’ Prime Transparency endpoint: outstanding aUSD supply at $1, plus outstanding aBTC supply and confirmed Theya BTC at the hourly BTC reference price, plus outstanding supply of other bridged assets (aETH and aHYPE) at their hourly reference prices. Each token’s supply is counted once regardless of where it sits in pools, banks or vaults. The 24-hour change (O02) compares two endpoint valuations 24 hours apart and is marked estimated when the earlier point carried a Theya scan older than its normal freshness window. Whether the Theya roster also backs aBTC is not established.',
   },
+  theyaUsers: {
+    id: 'theya-users',
+    term: 'Theya users & funded vaults',
+    short:
+      'Aggregate non-PII user and vault counts reported alongside the live Theya mainnet roster: total users, active vaults, funded vaults holding confirmed UTXOs, and 24h / 7d / 30d active users.',
+    long: 'Aggregate counts reported by Theya’s internal transparency roster endpoint alongside the mainnet address list, with no email addresses or personally identifiable information stored or published. Active vaults include non-watch-only, non-external, non-billing mainnet vaults (excluding internal adviser vaults). Funded vaults and funded users count vaults holding at least one confirmed unspent Bitcoin output. Active users (24h / 7d / 30d) count distinct vault owners with non-cancelled, non-rejected, non-replaced vault transactions in each trailing window.',
+  },
 } as const satisfies Record<string, Definition>

@@ -16,6 +16,7 @@
 
 import type { PerpsSnapshot } from './perps.js'
 import type { TheyaData } from './theya.js'
+import type { ProtocolUsers } from './users.js'
 
 export type {
   PerpsFundingPoint,
@@ -28,7 +29,8 @@ export type {
   PerpsUnderlying,
 } from './perps.js'
 
-export type { TheyaCompositionPart, TheyaData, TheyaJobStatus, TheyaStatus } from './theya.js'
+export type { TheyaCompositionPart, TheyaData, TheyaJobStatus, TheyaStatus, TheyaUserStats } from './theya.js'
+export type { FundedByProduct, ProductUsers, ProtocolUsers, ProtocolUserSummary, UsersDaily } from './users.js'
 
 export type Network = 'mainnet' | 'testnet'
 
@@ -506,4 +508,8 @@ export interface Snapshot {
    * `/v1/prime-transparency`. Null when disabled or when the upstream failed
    * (`meta.degraded` then names `theya`). */
   theya: TheyaData | null
+  /** Protocol-wide user activity (total users, DAU/WAU/MAU, daily series) and
+   * funded wallets ("wallets with money in them"), read from `/v1/protocol/users`
+   * or falling back to `/v1/programs`. Null on older builds serving neither. */
+  users: ProtocolUsers | null
 }
