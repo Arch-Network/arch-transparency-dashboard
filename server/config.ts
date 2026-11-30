@@ -37,7 +37,9 @@ export interface Config {
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
   const network: Network = env.ARCH_NETWORK === 'testnet' ? 'testnet' : 'mainnet'
-  const analyticsBaseUrl = env.ANALYTICS_BASE_URL ?? 'https://apid-mainnet.up.railway.app'
+  const defaultAnalyticsUrl =
+    network === 'testnet' ? 'https://analytics.dev.arch.network' : 'https://analytics.arch.network'
+  const analyticsBaseUrl = (env.ANALYTICS_BASE_URL ?? defaultAnalyticsUrl).replace(/\/+$/, '')
   const defaultPerpsUrl = network === 'testnet' ? 'https://perps.arch.network/testnet' : 'https://perps.arch.network'
   const perpsBaseUrl =
     env.PERPS_BASE_URL === undefined

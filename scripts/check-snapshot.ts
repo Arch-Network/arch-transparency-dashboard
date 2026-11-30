@@ -677,7 +677,8 @@ check('theya stale zero is treated as unread pending rather than 0 BTC, and fail
   assert.equal(staleZero.composition.find((p) => p.key === 'theya')?.usd, null)
   assert.throws(() => parseTheya({} as never, theyaSourceUrl), /missing fields/)
 
-  assert.equal(loadConfig({}).theyaApiBaseUrl, 'https://apid-mainnet.up.railway.app')
+  assert.equal(loadConfig({}).theyaApiBaseUrl, 'https://analytics.arch.network')
+  assert.equal(loadConfig({ ARCH_NETWORK: 'testnet' }).analyticsBaseUrl, 'https://analytics.dev.arch.network')
   assert.equal(loadConfig({ ARCH_NETWORK: 'testnet' }).theyaApiBaseUrl, null)
   assert.equal(loadConfig({ PRIME_TRANSPARENCY_API_BASE: 'off' }).theyaApiBaseUrl, null)
   assert.equal(
