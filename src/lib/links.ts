@@ -41,11 +41,11 @@ export function perpsLinks(meta: SnapshotMeta) {
   const base = meta.perps_api_url
   if (!base) return null
   return {
-    info: `${base}/v1/info`,
-    stats: `${base}/v1/stats`,
-    markets: `${base}/v1/markets`,
+    info: `${base}/v2/info`,
+    stats: `${base}/v2/stats`,
+    markets: `${base}/v2/markets`,
     health: `${base}/health`,
-    funding: (marketId: number) => `${base}/v1/funding?market=${marketId}&limit=288`,
+    funding: (marketId: number) => `${base}/v2/funding?market=${marketId}&limit=288`,
   }
 }
 

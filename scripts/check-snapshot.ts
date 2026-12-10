@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
+import { archLadder, type ArchMakerQuotes } from '../server/archLadder.js'
 import { assemble } from '../server/assemble.js'
 import { decodeBridges } from '../server/bridge.js'
 import { loadConfig } from '../server/config.js'
@@ -723,6 +724,41 @@ check('protocol users and funded wallets are projected from /v1/protocol/users w
 
   // Older build serving neither route leaves users null.
   assert.equal(older.users, null)
+})
+
+const ladderMarket = { market: 0, lots_per_unit: 1_000_000, index_price: 60_000, bid: 59_994, ask: 60_006, max_order_lots: 10_000_000 }
+const curve = (impact_k: number): ArchMakerQuotes => ({
+  market: 0,
+  lots_per_unit: 1_000_000,
+  max_lots: 10_000_000,
+  model: { mid: 60_000, buy_bps: 1, sell_bps: 1, bps_per_100k: 0, impact_k },
+})
+
+check('the v1 ladder is rebuilt from the v2 price and the maker curve, the market’s own price first', () => {
+  const levels = archLadder(ladderMarket, curve(0.01), 6)
+  // $1,000 of BTC at $60,000 is 16,667 lots; then 5, 10 and 25 of that, then the largest order.
+  assert.deepEqual(levels.map((l) => l.max_lots), [16_667, 83_335, 166_670, 416_675, 10_000_000])
+  assert.deepEqual(levels[0], { max_lots: 16_667, bid: 59_994, ask: 60_006 })
+  for (let i = 1; i < levels.length; i++) {
+    assert.ok(levels[i].bid <= levels[i - 1].bid && levels[i].ask >= levels[i - 1].ask, `rung ${i} is no better than the one before`)
+  }
+})
+
+check('the rebuilt ladder ends at the largest clip inside the engine’s 2% band', () => {
+  const levels = archLadder(ladderMarket, curve(0.5), 6)
+  const last = levels[levels.length - 1]
+  // 1 bp + 0.5 * sqrt(notional) bps reaches 200 bps at a notional of $158,404: 2,640,066 lots at $60,000.
+  assert.ok(Math.abs(last.max_lots - 2_640_066) <= 2, `edge at ${last.max_lots}`)
+  assert.ok(last.ask <= 61_200 && last.bid >= 58_800, 'the edge is priced inside the band')
+  assert.deepEqual(levels.slice(0, -1).map((l) => l.max_lots), [16_667, 83_335, 166_670, 416_675])
+})
+
+check('the rebuilt ladder is the market’s price alone for a curve that narrows, and empty without a price or with a stale lot', () => {
+  assert.deepEqual(archLadder(ladderMarket, curve(-0.01), 6), [{ max_lots: 16_667, bid: 59_994, ask: 60_006 }])
+  assert.deepEqual(archLadder({ ...ladderMarket, bid: null, ask: null }, curve(0.01), 6), [])
+  assert.deepEqual(archLadder(ladderMarket, { ...curve(0.01), lots_per_unit: 100_000 }, 6), [])
+  assert.deepEqual(archLadder(ladderMarket, { ...curve(0.01), model: null }, 6), [])
+  assert.deepEqual(archLadder(ladderMarket, null, 6), [])
 })
 
 let failed = 0
