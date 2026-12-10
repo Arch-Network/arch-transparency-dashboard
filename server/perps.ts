@@ -5,12 +5,14 @@ import type {
   PerpsSnapshot,
 } from '../src/data/perps.js'
 import { perpsMarketClass, perpsUnderlying } from '../src/lib/perpsMarketClass.js'
+import { archLadder, type ArchMakerQuotes } from './archLadder.js'
 import { readAccounts, type ChainAccount } from './archRpc.js'
-import type { GetJson } from './http.js'
+import { orNullIfNotServed, type GetJson } from './http.js'
 
 // Fetches and assembles live Arch Perps data from:
-//   1. The Arch Perps engine's public HTTP API (`/v1/info`, `/v1/stats`,
-//      `/v1/markets`, `/health`, and `/v1/funding` for top markets).
+//   1. The Arch Perps engine's public HTTP API (`/v2/info`, `/v2/stats`,
+//      `/v2/markets`, `/health`, `/v2/funding` for top markets, and each
+//      market's maker curve, `/v2/maker-quotes/{market}`, for its quoted depth).
 //   2. The on-chain `Exchange` account (`PXEXCHNG`, 168 bytes) read through
 //      Arch RPC, giving verified on-chain vault collateral, settlement seq,
 //      escape-hatch withdrawal delay, and pause state.
@@ -69,14 +71,17 @@ export interface RawPerpsSplit {
   closed: boolean
 }
 
-export interface RawPerpsMarket {
+/** A market as `GET /v2/markets` states it. */
+export interface RawPerpsWireMarket {
   market: number
   symbol: string
   lots_per_unit: number
   index_price: number
   mark_price: number
   mark_at_ms: number
-  levels: RawPerpsQuoteLevel[]
+  /** The maker's price for about $1,000 of the market; null while it gives none. */
+  bid: number | null
+  ask: number | null
   funding_rate_ppm_per_hour: number
   long_lots: number
   short_lots: number
@@ -92,6 +97,11 @@ export interface RawPerpsMarket {
   high_24h?: number | null
   low_24h?: number | null
   split?: RawPerpsSplit | null
+}
+
+/** A market with the ladder v1 of the API stated, rebuilt from its v2 price and the maker's curve (`archLadder`). */
+export interface RawPerpsMarket extends RawPerpsWireMarket {
+  levels: RawPerpsQuoteLevel[]
 }
 
 export interface RawPerpsFundingReading {
@@ -154,19 +164,27 @@ export async function fetchPerps(
   get: GetJson,
   rpcUrl: string | null,
 ): Promise<PerpsData> {
-  const [info, stats, markets, health] = await Promise.all([
-    get<RawPerpsInfo>('/v1/info'),
-    get<RawPerpsStats>('/v1/stats'),
-    get<RawPerpsMarket[]>('/v1/markets'),
+  const [info, stats, wireMarkets, health] = await Promise.all([
+    get<RawPerpsInfo>('/v2/info'),
+    get<RawPerpsStats>('/v2/stats'),
+    get<RawPerpsWireMarket[]>('/v2/markets'),
     get<RawPerpsHealth>('/health').catch(() => null),
   ])
+
+  // A market the maker gives no curve for answers 404; any other failure leaves only that market unquoted.
+  const markets: RawPerpsMarket[] = await Promise.all(
+    wireMarkets.map(async (m) => {
+      const quotes = m.bid === null ? null : await orNullIfNotServed(get<ArchMakerQuotes>(`/v2/maker-quotes/${m.market}`)).catch(() => null)
+      return { ...m, levels: archLadder(m, quotes, info.collateral_decimals) }
+    }),
+  )
 
   const tracked = selectFundingMarkets(markets)
   const [fundingEntries, onChainAccount] = await Promise.all([
     Promise.all(
       tracked.map(async (m): Promise<[number, RawPerpsFundingReading[]]> => {
         const readings = await get<RawPerpsFundingReading[]>(
-          `/v1/funding?market=${m.market}&limit=${FUNDING_LIMIT}`,
+          `/v2/funding?market=${m.market}&limit=${FUNDING_LIMIT}`,
         ).catch(() => [])
         return [m.market, readings]
       }),

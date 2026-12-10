@@ -78,6 +78,8 @@ export const perpsFixture: PerpsData = {
       mark_price: 60_000,
       mark_at_ms: Date.parse('2026-11-04T12:29:50Z'),
       // bid $59,994, ask $60,006 -> mid $60,000, spread = 12 / 60,000 = 2 bps
+      bid: 59_994,
+      ask: 60_006,
       levels: [
         { max_lots: 1_000_000, bid: 59_994, ask: 60_006 },
         { max_lots: 2_000_000, bid: 59_980, ask: 60_020 },
@@ -106,6 +108,8 @@ export const perpsFixture: PerpsData = {
       index_price: 100_000,
       mark_price: 100_000,
       mark_at_ms: Date.parse('2026-11-04T12:29:50Z'),
+      bid: 99_950,
+      ask: 100_050,
       levels: [{ max_lots: 50_000, bid: 99_950, ask: 100_050 }], // 10 bps spread
       // -5 ppm/hr = -0.0005%/hr = -4.38% APR
       funding_rate_ppm_per_hour: -5,

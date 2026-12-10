@@ -1,7 +1,7 @@
 // Perpetual futures (Arch Perps) snapshot contract.
 //
 // Populated server-side in `server/perps.ts` from the Arch Perps engine's
-// public HTTP API (`/v1/info`, `/v1/stats`, `/v1/markets`, `/v1/funding`,
+// public HTTP API (`/v2/info`, `/v2/stats`, `/v2/markets`, `/v2/funding`,
 // `/health`) and the exchange's on-chain `Exchange` account read through Arch
 // RPC. All USD amounts treat 1 aUSD as $1.00, matching the rest of this
 // dashboard; `_pct` fields are percentages (12.5 means 12.5%), `_bps` are
@@ -68,7 +68,7 @@ export interface PerpsMarket {
   split: PerpsSplit | null
 }
 
-/** One 5-minute historical funding rate reading from `/v1/funding`. */
+/** One 5-minute historical funding rate reading from `/v2/funding`. */
 export interface PerpsFundingPoint {
   /** ISO 8601 UTC start of the 5-minute window. */
   time: string
