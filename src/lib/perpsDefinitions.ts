@@ -17,6 +17,12 @@ export const perpsDefinitions = {
     short: 'Notional value of perpetual fills over the trailing 24 hours, counted in memory by the perps engine. A cross between two takers counts once.',
     long: 'Total notional value traded across all Arch Perps markets over the trailing 24 hours, counted from fills by the perps engine server (in aUSD, valued at $1). A fill matched against the maker or a liquidation counts once; a cross between two takers produces two fill records and is halved so each trade counts once. Because the engine keeps this rolling window in memory from its journal, a market’s 24-hour volume reads as unavailable until a full day of fills is covered. Reported separately from spot swap and PropAMM volume.',
   },
+  dailyVolume: {
+    id: 'perps-daily-volume',
+    term: 'Perps trading volume, daily',
+    short: 'Notional value of perpetual fills each UTC day across every market, from the engine’s permanent fill record. A cross between two takers counts once; today’s bar is the day so far.',
+    long: 'The sum, over every Arch Perps market, of the value traded in that market’s daily candle (`v` on `/v2/candles?interval=1d`), in aUSD valued at $1. The engine counts each day from its permanent fill record: a fill against the maker or a liquidation counts once, and a cross between two takers counts once. Days begin at 00:00 UTC, and the last day is still open. A day reads as not counted where the engine holds no whole count of some market’s fills that day. The series starts on the first day anything traded.',
+  },
   vaultCollateral: {
     id: 'perps-vault-collateral',
     term: 'Perps vault collateral (on-chain)',
@@ -58,6 +64,7 @@ export const perpsDefinitions = {
 export const perpsDefinitionList: Definition[] = [
   perpsDefinitions.openInterest,
   perpsDefinitions.volume,
+  perpsDefinitions.dailyVolume,
   perpsDefinitions.vaultCollateral,
   perpsDefinitions.makerBacking,
   perpsDefinitions.fundingRate,

@@ -46,6 +46,7 @@ export function perpsLinks(meta: SnapshotMeta) {
     markets: `${base}/v2/markets`,
     health: `${base}/health`,
     funding: (marketId: number) => `${base}/v2/funding?market=${marketId}&limit=288`,
+    dailyCandles: (marketId: number) => `${base}/v2/candles?market=${marketId}&interval=1d&limit=1000`,
   }
 }
 

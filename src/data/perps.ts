@@ -2,7 +2,7 @@
 //
 // Populated server-side in `server/perps.ts` from the Arch Perps engine's
 // public HTTP API (`/v2/info`, `/v2/stats`, `/v2/markets`, `/v2/funding`,
-// `/health`) and the exchange's on-chain `Exchange` account read through Arch
+// `/v2/candles`, `/health`) and the exchange's on-chain `Exchange` account read through Arch
 // RPC. All USD amounts treat 1 aUSD as $1.00, matching the rest of this
 // dashboard; `_pct` fields are percentages (12.5 means 12.5%), `_bps` are
 // basis points (2 means 0.02%).
@@ -159,4 +159,14 @@ export interface PerpsSnapshot {
   markets: PerpsMarket[]
   /** 5-minute funding rate history for the top active / major markets. */
   funding_history: PerpsFundingSeries[]
+  /** Volume traded across every market each UTC day, from the first day anything traded to today, the last day still open; null until every market's daily candles have been read. */
+  volume_daily: PerpsDailyVolume[] | null
+}
+
+/** One UTC day of perps volume. */
+export interface PerpsDailyVolume {
+  /** UTC day, `YYYY-MM-DD`. */
+  date: string
+  /** USD traded that day, a cross between two accounts counted once; null where the engine holds no whole count of some market's fills that day. */
+  volume_usd: number | null
 }

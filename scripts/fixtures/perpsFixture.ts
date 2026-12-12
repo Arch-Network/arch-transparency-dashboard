@@ -135,4 +135,9 @@ export const perpsFixture: PerpsData = {
     ],
   },
   onChainAccount: makeExchangeAccount(),
+  dailyVolume: [
+    [Date.parse('2026-11-02T00:00:00Z'), 30_000_000_000], // $30,000
+    [Date.parse('2026-11-03T00:00:00Z'), null],
+    [Date.parse('2026-11-04T00:00:00Z'), 12_500_000], // $12.50
+  ],
 }

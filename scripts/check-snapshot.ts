@@ -4,7 +4,9 @@ import { archLadder, type ArchMakerQuotes } from '../server/archLadder.js'
 import { assemble } from '../server/assemble.js'
 import { decodeBridges } from '../server/bridge.js'
 import { loadConfig } from '../server/config.js'
+import type { GetJson } from '../server/http.js'
 import { decodePerpsExchange } from '../server/perps.js'
+import { DAY_MS, dailyVolumeReader } from '../server/perpsVolume.js'
 import { parseTheya } from '../server/theya.js'
 import type { Snapshot } from '../src/data/snapshot.js'
 import { aboutAbtc, aboutAusd } from '../src/lib/aboutTokens.js'
@@ -35,8 +37,8 @@ const marketOf = (s: Snapshot, address: string) => {
   return m
 }
 
-const checks: [string, () => void][] = []
-const check = (name: string, run: () => void) => checks.push([name, run])
+const checks: [string, () => void | Promise<void>][] = []
+const check = (name: string, run: () => void | Promise<void>) => checks.push([name, run])
 
 const bridgeConfig = { ...config, ausdMint: AUSD_MINT, abtcMint: ABTC_MINT }
 const bridges = decodeBridges(bridgeAccounts, bridgeConfig, NOW)
@@ -761,10 +763,63 @@ check('the rebuilt ladder is the market’s price alone for a curve that narrows
   assert.deepEqual(archLadder(ladderMarket, null, 6), [])
 })
 
+const D1 = Date.parse('2026-11-02T00:00:00Z')
+const D2 = D1 + DAY_MS
+const D3 = D2 + DAY_MS
+
+/** An engine whose daily candles are `candles[market]`, keeping each path it is asked for; a market listed in `fail` does not answer. */
+function candleEngine(candles: Record<number, { t: number; v?: number | null }[]>, fail = new Set<number>()) {
+  const asked: string[] = []
+  const get: GetJson = async <T,>(path: string) => {
+    asked.push(path)
+    const market = Number(/market=(\d+)/.exec(path)?.[1])
+    if (fail.has(market)) throw new Error(`market ${market} did not answer`)
+    const limit = Number(/limit=(\d+)/.exec(path)?.[1])
+    return candles[market].slice(-limit) as T
+  }
+  return { get, asked }
+}
+
+check('perps daily volume reads each market’s history once, then rereads only the open days of markets that traded', async () => {
+  const read = dailyVolumeReader()
+  const engine = candleEngine({
+    0: [{ t: D1, v: 0 }, { t: D2, v: 1_000_000 }],
+    1: [{ t: D1, v: 0 }, { t: D2, v: 3_000_000 }],
+  })
+  const markets = [{ market: 0, volume_24h: 5 }, { market: 1, volume_24h: 0 }]
+  assert.deepEqual(await read(engine.get, markets), [[D2, 4_000_000]], 'days before anything traded are left out')
+  assert.deepEqual(engine.asked, ['/v2/candles?market=0&interval=1d&limit=1000', '/v2/candles?market=1&interval=1d&limit=1000'])
+
+  engine.asked.length = 0
+  const later = candleEngine({ 0: [{ t: D2, v: 2_000_000 }, { t: D3, v: 500_000 }], 1: [] })
+  assert.deepEqual(await read(later.get, markets), [[D2, 5_000_000], [D3, 500_000]])
+  assert.deepEqual(later.asked, ['/v2/candles?market=0&interval=1d&limit=2'], 'a market with no 24h volume is not reread')
+})
+
+check('perps daily volume is null until every market is read, and a day without a whole count reads as null', async () => {
+  const read = dailyVolumeReader()
+  const candles = { 0: [{ t: D1, v: 7_000_000 }, { t: D3, v: 1_000_000 }], 1: [{ t: D1, v: 1_000_000 }, { t: D3 }] }
+  const markets = [{ market: 0, volume_24h: null }, { market: 1, volume_24h: 1 }]
+  assert.equal(await read(candleEngine(candles, new Set([1])).get, markets), null)
+  assert.deepEqual(
+    await read(candleEngine(candles).get, markets),
+    [[D1, 8_000_000], [D2, 0], [D3, null]],
+    'a day no market has a candle for counts zero',
+  )
+})
+
+check('perps daily volume in the snapshot is in USD by UTC day', () => {
+  assert.deepEqual(current.perps?.volume_daily, [
+    { date: '2026-11-02', volume_usd: 30_000 },
+    { date: '2026-11-03', volume_usd: null },
+    { date: '2026-11-04', volume_usd: 12.5 },
+  ])
+})
+
 let failed = 0
 for (const [name, run] of checks) {
   try {
-    run()
+    await run()
     console.log(`ok    ${name}`)
   } catch (err) {
     failed++

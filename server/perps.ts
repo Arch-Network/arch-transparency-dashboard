@@ -8,11 +8,13 @@ import { perpsMarketClass, perpsUnderlying } from '../src/lib/perpsMarketClass.j
 import { archLadder, type ArchMakerQuotes } from './archLadder.js'
 import { readAccounts, type ChainAccount } from './archRpc.js'
 import { orNullIfNotServed, type GetJson } from './http.js'
+import { dailyVolumeReader, type DailyVolume } from './perpsVolume.js'
 
 // Fetches and assembles live Arch Perps data from:
 //   1. The Arch Perps engine's public HTTP API (`/v2/info`, `/v2/stats`,
-//      `/v2/markets`, `/health`, `/v2/funding` for top markets, and each
-//      market's maker curve, `/v2/maker-quotes/{market}`, for its quoted depth).
+//      `/v2/markets`, `/health`, `/v2/funding` for top markets, each
+//      market's maker curve, `/v2/maker-quotes/{market}`, for its quoted depth,
+//      and each market's daily candles, `/v2/candles`, for its daily volume).
 //   2. The on-chain `Exchange` account (`PXEXCHNG`, 168 bytes) read through
 //      Arch RPC, giving verified on-chain vault collateral, settlement seq,
 //      escape-hatch withdrawal delay, and pause state.
@@ -120,6 +122,8 @@ export interface PerpsData {
   fundingByMarket: Record<number, RawPerpsFundingReading[]>
   /** Raw on-chain `Exchange` account read from Arch RPC; null if unread. */
   onChainAccount: ChainAccount | null
+  /** Volume traded across every market each UTC day; null until every market's daily candles have been read. */
+  dailyVolume: DailyVolume | null
 }
 
 /** Frozen layout constants from `perps/program/src/state.rs`. */
@@ -160,6 +164,8 @@ export function selectFundingMarkets(markets: RawPerpsMarket[]): RawPerpsMarket[
   return chosen
 }
 
+const readDailyVolume = dailyVolumeReader()
+
 export async function fetchPerps(
   get: GetJson,
   rpcUrl: string | null,
@@ -180,7 +186,7 @@ export async function fetchPerps(
   )
 
   const tracked = selectFundingMarkets(markets)
-  const [fundingEntries, onChainAccount] = await Promise.all([
+  const [fundingEntries, onChainAccount, volumeByDay] = await Promise.all([
     Promise.all(
       tracked.map(async (m): Promise<[number, RawPerpsFundingReading[]]> => {
         const readings = await get<RawPerpsFundingReading[]>(
@@ -197,6 +203,7 @@ export async function fetchPerps(
             return null
           })
       : Promise.resolve(null),
+    readDailyVolume(get, wireMarkets),
   ])
 
   return {
@@ -206,6 +213,7 @@ export async function fetchPerps(
     health,
     fundingByMarket: Object.fromEntries(fundingEntries),
     onChainAccount,
+    dailyVolume: volumeByDay,
   }
 }
 
@@ -467,5 +475,11 @@ export function buildPerps(
     on_chain: onChain,
     markets,
     funding_history,
+    volume_daily: data.dailyVolume
+      ? data.dailyVolume.map(([t, atoms]) => ({
+          date: new Date(t).toISOString().slice(0, 10),
+          volume_usd: atoms === null ? null : usd(atoms),
+        }))
+      : null,
   }
 }
