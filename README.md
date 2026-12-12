@@ -11,7 +11,7 @@ invented or assumed without saying so.
 |---|---|---|
 | Overview | `#overview` | TVL and its parts, volume, swap fees, lender interest, each product, chain activity, and where to check every figure |
 | Markets | `#markets` | Arch Lend markets with rates and rate models, swap pools, vaults |
-| Perps | `#perps` | Perpetual futures: open interest, 24 h volume, funding rates, maker equity & margin backing, on-chain exchange vault collateral, and every live market |
+| Perps | `#perps` | Perpetual futures: open interest, 24 h and daily volume, funding rates, maker equity & margin backing, on-chain exchange vault collateral, and every live market |
 | Risk | `#risk` | Debt, loan health, a BTC price stress test, borrower concentration, liquidity by market, risk parameters, the record to date, and what aBTC is |
 | ArchUSD | `#archusd` | aUSD supply, what aUSD is and who can create it, how it is valued, transfers, its lending market |
 | Methodology | `#methodology` | The definition of every figure |
@@ -25,7 +25,7 @@ with `VITE_FEATURE_ARCHUSD=false` to hide it.
 | Source | What it provides |
 |---|---|
 | Arch Prime Analytics API | Protocol figures: TVL, volume, fees, interest, markets, the loan book, pools, vaults |
-| Arch Perps Engine API | Perpetuals figures: open interest, 24 h volume, funding rates & history, maker backing, insurance fund, fees, and live market quotes |
+| Arch Perps Engine API | Perpetuals figures: open interest, 24 h and daily volume, funding rates & history, maker backing, insurance fund, fees, and live market quotes |
 | Arch Explorer API | Chain activity, token supply and holders, aUSD transfers |
 | Arch RPC | The aUSD/BTC bridge settings and the on-chain perps `Exchange` account (vault collateral, settlement seq, escape-hatch delay, pause state) |
 
