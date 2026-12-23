@@ -325,13 +325,26 @@ export interface StressScenario {
   debt_usd: number
 }
 
-/** The loan book under moves in the BTC price, each account taken whole at
- * the maintenance weights the program applies to it, e-mode included. aBTC
- * and vault shares over aBTC move one for one with BTC; aUSD and vault shares
- * over aUSD hold their price. Balances and debts are otherwise unchanged. */
+/** The debt that could be liquidated after one fall in the vaults' NAV per share. */
+export interface NavScenario {
+  /** −10 is a 10% fall, in every vault at once. */
+  nav_move_pct: number
+  accounts: number
+  /** At today's prices in every scenario, so that they compare. */
+  debt_usd: number
+}
+
+/** The loan book under moves in the BTC price and, apart from them, falls in
+ * the vaults' NAV per share, each account taken whole at the maintenance
+ * weights the program applies to it, e-mode included. When BTC moves, aBTC and
+ * vault shares over aBTC move one for one with it, and aUSD and vault shares
+ * over aUSD hold their price. When NAV falls, only the vault shares move.
+ * Balances and debts are otherwise unchanged. */
 export interface Stress {
   /** In order of the move, the unmoved book among them. */
   scenarios: StressScenario[]
+  /** In order of the fall, the smallest first. */
+  nav_scenarios: NavScenario[]
   rated_accounts: number
   rated_debt_usd: number
   /** Accounts with no health reading, or holding a token the test has no
