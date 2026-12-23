@@ -50,6 +50,10 @@ export function perpsLinks(meta: SnapshotMeta) {
   }
 }
 
+/** The rewards service's count of wallets that traded perps, or null when unconfigured. */
+export const perpsTradersLink = (meta: SnapshotMeta): string | null =>
+  meta.rewards_api_url && `${meta.rewards_api_url}/v1/perps/traders`
+
 /** An Arch Explorer page for an address (hex), or null where the explorer's
  * pages are not linked on this network. */
 export function explorerLink(meta: SnapshotMeta, page: ExplorerPage, address: string): string | null {

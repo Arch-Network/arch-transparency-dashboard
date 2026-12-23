@@ -28,6 +28,7 @@ export const config: Config = {
   explorerSiteUrl: 'https://explorer.example',
   archRpcUrl: 'https://rpc.example',
   perpsBaseUrl: 'https://perps.example',
+  rewardsBaseUrl: 'https://rewards.example',
   theyaApiBaseUrl: null,
   theyaApiToken: undefined,
   abtcMint: BTC,

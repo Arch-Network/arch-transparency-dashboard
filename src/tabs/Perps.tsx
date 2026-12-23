@@ -2,6 +2,7 @@ import type { Snapshot } from '../data/snapshot'
 import PageHeader from '../components/PageHeader'
 import Panel from '../components/Panel'
 import { EmptyState } from '../components/ui'
+import DailyTraders from './perps/DailyTraders'
 import DailyVolume from './perps/DailyVolume'
 import ExchangeHealth from './perps/ExchangeHealth'
 import FundingHistory from './perps/FundingHistory'
@@ -9,7 +10,7 @@ import MarketsTable from './perps/MarketsTable'
 import OpenInterestBreakdown from './perps/OpenInterestBreakdown'
 import Summary from './perps/Summary'
 
-/** Perpetual futures on Arch Prime: open interest, 24h and daily volume, funding rates,
+/** Perpetual futures on Arch Prime: open interest, 24h and daily volume, daily active wallets, funding rates,
  * maker equity & margin backing, on-chain exchange vault state, and every live market. */
 export default function Perps({ data }: { data: Snapshot }) {
   const { perps, meta } = data
@@ -18,7 +19,7 @@ export default function Perps({ data }: { data: Snapshot }) {
     <div className="space-y-4">
       <PageHeader
         title="Perps"
-        subtitle="Perpetual futures on Arch Prime: open interest, 24-hour and daily volume, funding rates, maker backing and on-chain vault collateral"
+        subtitle="Perpetual futures on Arch Prime: open interest, 24-hour and daily volume, daily active wallets, funding rates, maker backing and on-chain vault collateral"
       />
       {!perps ? (
         <Panel id="perps-unavailable" title="Perps data unavailable">
@@ -34,6 +35,7 @@ export default function Perps({ data }: { data: Snapshot }) {
         <>
           <Summary perps={perps} />
           <DailyVolume perps={perps} meta={meta} />
+          <DailyTraders perps={perps} meta={meta} />
           <ExchangeHealth perps={perps} meta={meta} />
           <OpenInterestBreakdown perps={perps} meta={meta} />
           <FundingHistory perps={perps} meta={meta} />

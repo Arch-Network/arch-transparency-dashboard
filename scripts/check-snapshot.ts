@@ -6,6 +6,7 @@ import { decodeBridges } from '../server/bridge.js'
 import { loadConfig } from '../server/config.js'
 import type { GetJson } from '../server/http.js'
 import { decodePerpsExchange } from '../server/perps.js'
+import { buildPerpsTraders, fetchPerpsTraders } from '../server/perpsTraders.js'
 import { DAY_MS, dailyVolumeReader } from '../server/perpsVolume.js'
 import { parseTheya } from '../server/theya.js'
 import type { Snapshot } from '../src/data/snapshot.js'
@@ -814,6 +815,29 @@ check('perps daily volume in the snapshot is in USD by UTC day', () => {
     { date: '2026-11-03', volume_usd: null },
     { date: '2026-11-04', volume_usd: 12.5 },
   ])
+})
+
+check('perps daily wallets state every day since the first, zero where nobody traded, beside the wallets since launch', () => {
+  assert.deepEqual(current.perps?.traders, {
+    total: 4,
+    read_through: '2026-11-04T12:29:00Z',
+    daily: [
+      { date: '2026-11-02', wallets: 3 },
+      { date: '2026-11-03', wallets: 0 },
+      { date: '2026-11-04', wallets: 2 },
+    ],
+  })
+  assert.equal(current.meta.rewards_api_url, 'https://rewards.example')
+})
+
+check('perps daily wallets are null while the count may be short, and where the service does not answer', async () => {
+  assert.equal(buildPerpsTraders({ wallets: 4, daily: [{ day: '2026-11-02', wallets: 3 }], read_through: null }), null)
+  assert.deepEqual(buildPerpsTraders({ wallets: 0, daily: [], read_through: '2026-11-04T12:29:00Z' })?.daily, [])
+  const down: GetJson = async () => {
+    throw new Error('answered 401')
+  }
+  assert.equal(await fetchPerpsTraders(down), null)
+  assert.equal(buildPerpsTraders(null), null)
 })
 
 let failed = 0

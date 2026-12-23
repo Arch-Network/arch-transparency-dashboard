@@ -52,6 +52,7 @@ export function assemble(
       history_start: cfg.historyStart,
       explorer_url: cfg.explorerSiteUrl,
       perps_api_url: cfg.perpsBaseUrl,
+      rewards_api_url: cfg.rewardsBaseUrl,
     },
     overview: buildOverview(a, series, tvl, lend),
     series,
