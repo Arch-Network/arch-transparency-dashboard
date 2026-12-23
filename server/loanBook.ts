@@ -1,7 +1,7 @@
 import type { ExposureLine, HealthBandId, LoanBook } from '../src/data/snapshot.js'
 import type { RawAccount, RawBalanceSide, RawLoanBook } from './rawLoanBook.js'
 import { sum } from './series.js'
-import { stressTest, type LinkOf } from './stress.js'
+import { stressTest, type IsVaultShare, type LinkOf } from './stress.js'
 
 // The loan book in aggregate. Accounts and wallets are counted, never named.
 
@@ -50,7 +50,12 @@ function bySymbol(
   return { lines, unpriced: [...unpriced] }
 }
 
-export function summarizeLoanBook(book: RawLoanBook, symbolOf: (mint: string) => string, linkOf: LinkOf): LoanBook {
+export function summarizeLoanBook(
+  book: RawLoanBook,
+  symbolOf: (mint: string) => string,
+  linkOf: LinkOf,
+  isShare: IsVaultShare,
+): LoanBook {
   const buffers = book.accounts.flatMap((a) => a.health?.maintenance.health_factor ?? [])
   const debt = sum(book.accounts.map((a) => a.borrowed_usd ?? 0))
   const deposited = bySymbol(book.accounts, 'asset', symbolOf)
@@ -67,6 +72,6 @@ export function summarizeLoanBook(book: RawLoanBook, symbolOf: (mint: string) =>
     owed: bySymbol(book.accounts, 'liability', symbolOf).lines,
     deposited: deposited.lines,
     deposited_unpriced: deposited.unpriced,
-    stress: stressTest(book.accounts, linkOf),
+    stress: stressTest(book.accounts, linkOf, isShare),
   }
 }

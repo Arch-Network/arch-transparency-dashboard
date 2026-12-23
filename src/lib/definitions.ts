@@ -79,6 +79,12 @@ export const definitions = {
     short: 'The debt in accounts that could be liquidated after a move in the BTC price, with nothing else changing. A calculation on today’s loan book, not a forecast.',
     long: 'For each move in the BTC price, the debt of the accounts that could then be liquidated. Each account is taken whole, as the program judges it: all its deposits at their maintenance collateral weights against all its debts at their maintenance liability weights, with the weights the program applies to that account, e-mode included. It can be liquidated once the weighted debts reach the weighted deposits. The assumptions: aBTC and primeBTC move one for one with BTC; aUSD and primeUSD stay at $1; a deposit of a token with no collateral weight counts for nothing toward an account’s health, whatever its price does, so it plays no part; values are at Arch Prime Analytics’ reference prices, not the program’s oracle, which applies a price bias against the account, so the results are slightly optimistic; and the loan book is held still, with no repayment, no new borrowing, no interest and no liquidation setting off another. Moves run both ways because aBTC is borrowed as well as deposited: a rise increases what those accounts owe. Debt is shown at today’s prices in every row. An account with no health reading is not rated and is in no row; its debt is reported beside the table. The test is published only while its unmoved case comes out exactly as the loan book’s own verdicts.',
   },
+  navStress: {
+    id: 'nav-stress',
+    term: 'Vault loss stress test',
+    short: 'The debt in accounts that could be liquidated after a fall in the vaults’ NAV per share, with BTC unmoved. A calculation on today’s loan book, not a forecast.',
+    long: 'For each fall in the vaults’ NAV per share, the debt of the accounts that could then be liquidated. The BTC price stress test has vault shares follow the asset their vault holds, so it says nothing about a loss in the vault itself. Here only the vault shares, primeBTC and primeUSD, lose value, both by the same percentage at once, while aBTC and aUSD keep their prices. Accounts are otherwise judged as in the BTC price stress test, with the same weights, reference prices and unrated accounts, and the loan book is held still. Debt is shown at today’s prices in every row.',
+  },
   withdrawal: {
     id: 'liquidity-after-withdrawal',
     term: 'Liquidity after a withdrawal',
@@ -347,7 +353,7 @@ export function definitionEntries(snapshot: Snapshot): Definition[] {
     definitions.netFlows,
     live.borrowers,
     ...(lend.loan_book ? [definitions.liquidationBuffer, definitions.concentration] : []),
-    ...(lend.loan_book?.stress ? [definitions.stress] : []),
+    ...(lend.loan_book?.stress ? [definitions.stress, definitions.navStress] : []),
     definitions.withdrawal,
     live.loansIssued,
     definitions.badDebt,

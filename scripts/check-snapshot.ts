@@ -276,6 +276,43 @@ check('stress: a BTC move liquidates the accounts it tips over, whichever way it
   )
 })
 
+check('stress: a loss in the vaults liquidates the account holding shares, which no BTC move does', () => {
+  const stress = current.lend.loan_book?.stress
+  assert.ok(stress)
+  // 247.45 of weighted shares against 220: a fall of 10% leaves 222.71 and
+  // holds, one of 20% leaves 197.96. The accounts holding no shares stay put.
+  assert.deepEqual(
+    stress.nav_scenarios.map((s) => [s.nav_move_pct, s.accounts, s.debt_usd]),
+    [
+      [-2, 0, 0],
+      [-5, 0, 0],
+      [-10, 0, 0],
+      [-20, 1, 200],
+    ],
+  )
+})
+
+check('stress: shares over a dollar vault fall with its NAV and not with BTC', () => {
+  // The fixture's vault over USD instead, its shares against 200 USD of debt.
+  const account = loanBook.accounts[2]
+  const accounts = [
+    {
+      ...account,
+      balances: account.balances?.map((b) => (b.side === 'liability' ? { ...b, mint: analytics.markets[0].mint } : b)),
+    },
+  ]
+  const vaults = analytics.vaults.map((v) => ({ ...v, asset_mint: analytics.markets[0].mint }))
+  const stress = assemble({ ...analytics, vaults, loanBook: { accounts } }, explorer, bridges, config, NOW).lend
+    .loan_book?.stress
+  assert.ok(stress)
+  assert.equal(stress.rated_accounts, 1)
+  assert.ok(stress.scenarios.every((s) => s.accounts === 0))
+  assert.deepEqual(
+    stress.nav_scenarios.map((s) => s.accounts),
+    [0, 0, 0, 1],
+  )
+})
+
 check('stress: nothing is published unless the unmoved book matches the loan book’s verdicts', () => {
   const [first, ...rest] = loanBook.accounts
   const disagreeing = { ...first, health: { maintenance: { ok: false, health_factor: -0.1 } } }

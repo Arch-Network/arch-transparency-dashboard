@@ -14,6 +14,7 @@ import { fmtNum, fmtPct, fmtUsd } from '../lib/format'
 import { analyticsLinks, explorerLink } from '../lib/links'
 import Concentration from './risk/Concentration'
 import Liquidity from './risk/Liquidity'
+import NavStress from './risk/NavStress'
 import Stress from './risk/Stress'
 
 /** Arch Lend's exposure: what is owed and by how many, how close accounts are
@@ -91,6 +92,7 @@ export default function Risk({ data }: { data: Snapshot }) {
 
       {book && <LoanHealth book={book} apiHref={api.loanBook} />}
       {book?.stress && <Stress book={book} stress={book.stress} apiHref={api.loanBook} />}
+      {book?.stress?.nav_scenarios && <NavStress book={book} stress={book.stress} apiHref={api.loanBook} />}
       {book && <Concentration book={book} apiHref={api.loanBook} />}
 
       <Liquidity data={data} />
