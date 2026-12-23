@@ -19,6 +19,11 @@ export interface Config {
   /** Base URL of the Arch Perps engine HTTP API (`perps/crates/server`).
    * Public, no API key required. Set `PERPS_BASE_URL=""` to disable. */
   perpsBaseUrl: string | null
+  /** Base URL of the Arch Prime rewards service's public reads, through the
+   * app's proxy, the only caller it answers. It counts the mainnet perps
+   * engine's fills, so there is none elsewhere. Set `REWARDS_BASE_URL=""` to
+   * disable. */
+  rewardsBaseUrl: string | null
   /** Base URL serving `/v1/prime-transparency` (Theya BTC roster & combined
    * assets). Defaults to `analyticsBaseUrl` on mainnet, null on testnet. */
   theyaApiBaseUrl: string | null
@@ -62,6 +67,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     explorerSiteUrl: network === 'mainnet' ? 'https://explorer.arch.network' : null,
     archRpcUrl: network === 'mainnet' ? (env.ARCH_RPC_URL ?? 'https://rpc.mainnet.arch.network') : null,
     perpsBaseUrl,
+    rewardsBaseUrl:
+      network === 'mainnet'
+        ? (env.REWARDS_BASE_URL ?? 'https://app.arch.network/api/rewards').trim().replace(/\/+$/, '') || null
+        : null,
     theyaApiBaseUrl,
     theyaApiToken: env.THEYA_API_TOKEN || undefined,
     abtcMint: env.ABTC_MINT ?? '5b29d2ff08829791698237a6d056ec9fab29187072819b7bf7a43e431f027f18',

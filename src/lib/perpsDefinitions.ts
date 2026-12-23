@@ -23,6 +23,12 @@ export const perpsDefinitions = {
     short: 'Notional value of perpetual fills each UTC day across every market, from the engine’s permanent fill record. A cross between two takers counts once; today’s bar is the day so far.',
     long: 'The sum, over every Arch Perps market, of the value traded in that market’s daily candle (`v` on `/v2/candles?interval=1d`), in aUSD valued at $1. The engine counts each day from its permanent fill record: a fill against the maker or a liquidation counts once, and a cross between two takers counts once. Days begin at 00:00 UTC, and the last day is still open. A day reads as not counted where the engine holds no whole count of some market’s fills that day. The series starts on the first day anything traded.',
   },
+  dailyTraders: {
+    id: 'perps-daily-traders',
+    term: 'Perps active wallets, daily',
+    short: 'Wallets with at least one perps fill each UTC day, each counted once however often it traded. Today’s bar is the day so far.',
+    long: 'The number of different wallets with at least one fill on the Arch Perps engine each UTC day, across every market, counted from the engine’s permanent fill record by the Arch Prime rewards service (`/v1/perps/traders`). A wallet counts once a day however many fills it has; a liquidation is a fill. The same wallet counts again on another day, so the days do not add up to the number of different wallets since launch. A person who uses several wallets counts once for each. Perps trades match off chain, so this differs from the perps row of the Overview page’s active users, which counts on-chain activity alone. The series starts on the first day anything traded.',
+  },
   vaultCollateral: {
     id: 'perps-vault-collateral',
     term: 'Perps vault collateral (on-chain)',
@@ -65,6 +71,7 @@ export const perpsDefinitionList: Definition[] = [
   perpsDefinitions.openInterest,
   perpsDefinitions.volume,
   perpsDefinitions.dailyVolume,
+  perpsDefinitions.dailyTraders,
   perpsDefinitions.vaultCollateral,
   perpsDefinitions.makerBacking,
   perpsDefinitions.fundingRate,

@@ -161,6 +161,18 @@ export interface PerpsSnapshot {
   funding_history: PerpsFundingSeries[]
   /** Volume traded across every market each UTC day, from the first day anything traded to today, the last day still open; null until every market's daily candles have been read. */
   volume_daily: PerpsDailyVolume[] | null
+  /** Wallets that traded; null where the rewards service did not state a whole count. */
+  traders: PerpsTraders | null
+}
+
+/** Wallets with a perps fill, each once a day however many fills it has. */
+export interface PerpsTraders {
+  /** Wallets with a fill since launch. Not the sum of the days. */
+  total: number
+  /** ISO 8601: every fill made before this is counted. */
+  read_through: string
+  /** Every UTC day from the first with a fill to the last, which may be today, still open. */
+  daily: { /** `YYYY-MM-DD`. */ date: string; wallets: number }[]
 }
 
 /** One UTC day of perps volume. */

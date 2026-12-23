@@ -62,6 +62,9 @@ export interface SnapshotMeta {
   /** Base URL of the Arch Perps engine API these figures were read from, for
    * direct links. Null when perps is not configured on this deployment. */
   perps_api_url: string | null
+  /** Base URL the rewards service's public reads were made at, for direct links.
+   * Null when it is not configured on this deployment. */
+  rewards_api_url: string | null
 }
 
 export type ProgramId = 'swap' | 'lend' | 'vaults' | 'propamm' | 'perps'

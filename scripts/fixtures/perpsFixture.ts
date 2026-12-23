@@ -140,4 +140,12 @@ export const perpsFixture: PerpsData = {
     [Date.parse('2026-11-03T00:00:00Z'), null],
     [Date.parse('2026-11-04T00:00:00Z'), 12_500_000], // $12.50
   ],
+  traders: {
+    wallets: 4,
+    daily: [
+      { day: '2026-11-02', wallets: 3 },
+      { day: '2026-11-04', wallets: 2 },
+    ],
+    read_through: '2026-11-04T12:29:00Z',
+  },
 }

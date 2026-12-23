@@ -28,7 +28,11 @@ export async function buildSnapshot(cfg: Config = loadConfig(), now: Date = new 
       })
     : null
   const perps = cfg.perpsBaseUrl
-    ? fetchPerps(client(cfg.perpsBaseUrl, PERPS_CONCURRENCY), cfg.archRpcUrl).catch((err: unknown) => {
+    ? fetchPerps(
+        client(cfg.perpsBaseUrl, PERPS_CONCURRENCY),
+        cfg.archRpcUrl,
+        cfg.rewardsBaseUrl ? client(cfg.rewardsBaseUrl, 1) : null,
+      ).catch((err: unknown) => {
         console.error('snapshot: perps section failed', err)
         return null
       })
