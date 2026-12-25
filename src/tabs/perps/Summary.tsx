@@ -1,11 +1,20 @@
 import type { PerpsSnapshot } from '../../data/perps'
 import HeadlineMetric from '../../components/HeadlineMetric'
 import { StatStrip } from '../../components/ui'
+import type { Definition } from '../../lib/definitions'
 import { fmtNum, fmtUsd } from '../../lib/format'
 import { perpsDefinitions } from '../../lib/perpsDefinitions'
 
 /** Top four figures for Arch Perps: gross OI, 24h volume, on-chain collateral (or maker equity), and fees/insurance. */
-export default function Summary({ perps }: { perps: PerpsSnapshot }) {
+export default function Summary({
+  perps,
+  vaultCollateral,
+  inTvl,
+}: {
+  perps: PerpsSnapshot
+  vaultCollateral: Definition
+  inTvl: boolean
+}) {
   const onChain = perps.on_chain
   const otherCollateral =
     onChain !== null ? Math.max(0, onChain.total_balance_usd - perps.maker_equity_usd) : null
@@ -52,7 +61,7 @@ export default function Summary({ perps }: { perps: PerpsSnapshot }) {
         <HeadlineMetric
           label="Vault collateral (on-chain)"
           value={fmtUsd(onChain.total_balance_usd)}
-          definition={perpsDefinitions.vaultCollateral}
+          definition={vaultCollateral}
           comparison={
             <span className="num text-ink-2">
               Maker equity <span className="font-medium text-ink">{fmtUsd(perps.maker_equity_usd)}</span>
@@ -60,7 +69,7 @@ export default function Summary({ perps }: { perps: PerpsSnapshot }) {
           }
           note={
             `${otherCollateral !== null ? `${fmtUsd(otherCollateral)} trader & reserve balances · ` : ''}` +
-            `${fmtNum(perps.accounts)} accounts · Separate from protocol TVL`
+            `${fmtNum(perps.accounts)} accounts · ${inTvl ? 'Counted in' : 'Separate from'} protocol TVL`
           }
         />
       ) : (

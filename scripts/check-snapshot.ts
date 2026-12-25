@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
+import type { AnalyticsData, ChartRow } from '../server/analytics.js'
 import { archLadder, type ArchMakerQuotes } from '../server/archLadder.js'
 import { assemble } from '../server/assemble.js'
 import { decodeBridges } from '../server/bridge.js'
-import { loadConfig } from '../server/config.js'
+import { loadConfig, type Config } from '../server/config.js'
 import type { GetJson } from '../server/http.js'
 import { decodePerpsExchange } from '../server/perps.js'
 import { DAY_MS, dailyVolumeReader } from '../server/perpsVolume.js'
 import { parseTheya } from '../server/theya.js'
 import type { Snapshot } from '../src/data/snapshot.js'
 import { aboutAbtc, aboutAusd } from '../src/lib/aboutTokens.js'
-import { liveDefinitions } from '../src/lib/definitions.js'
+import { definitionEntries, liveDefinitions } from '../src/lib/definitions.js'
 import { afterWithdrawal } from '../src/lib/withdrawal.js'
 import { ABTC_MINT, AUSD_MINT, bridgeAccounts } from './fixtures/bridgeAccounts.js'
 import { olderAnalytics } from './fixtures/olderBuild.js'
@@ -814,6 +815,93 @@ check('perps daily volume in the snapshot is in USD by UTC day', () => {
     { date: '2026-11-03', volume_usd: null },
     { date: '2026-11-04', volume_usd: 12.5 },
   ])
+})
+
+// What perps accounts hold, as an analytics build that serves it does: 12,000
+// before any supply moves there, 11,000 the day before.
+const withPerps = (daily: (string | null)[], hourly: (string | null)[], lend?: { daily: string; hourly: string }) => {
+  const column = (rows: ChartRow[], perps: (string | null)[], lending?: string): ChartRow[] =>
+    rows.map((row, i) => ({
+      ...row,
+      ...(lending !== undefined && i === rows.length - 1 && { lend_available_usd: lending }),
+      perps_collateral_usd: perps[i],
+    }))
+  return {
+    ...analytics,
+    tvlDaily: column(analytics.tvlDaily, daily, lend?.daily),
+    tvlHourly: column(analytics.tvlHourly, hourly, lend?.hourly),
+  }
+}
+const countingPerps = { ...config, tvlCountsPerps: true }
+const snapshotOf = (a: AnalyticsData, cfg: Config) => assemble(a, explorer, bridges, cfg, NOW, perpsFixture)
+const beforeMove = withPerps([null, '11000', '12000'], ['11000', '11000', '11000', '12000'])
+
+check('perps in TVL: nothing changes until it is asked for and analytics serves it in both charts', () => {
+  assert.equal(loadConfig({}).tvlCountsPerps, false)
+  assert.equal(loadConfig({ TVL_COUNTS_PERPS: 'true' }).tvlCountsPerps, true)
+  assert.deepEqual(snapshotOf(beforeMove, config), current)
+  assert.deepEqual(snapshotOf(analytics, countingPerps), current)
+  assert.deepEqual(snapshotOf({ ...beforeMove, tvlDaily: analytics.tvlDaily }, countingPerps), current)
+  assert.deepEqual(snapshotOf({ ...beforeMove, tvlHourly: analytics.tvlHourly }, countingPerps), current)
+  assert.deepEqual(snapshotOf(olderAnalytics, countingPerps), older)
+  const definition = liveDefinitions(current)
+  assert.match(definition.tvl.short, /un-borrowed Arch Lend liquidity and vault assets, each asset/)
+  assert.doesNotMatch(definition.tvl.long, /Perps/)
+  assert.match(definition.perpsVaultCollateral.short, /Kept separate from protocol TVL/)
+})
+
+check('perps in TVL: a supply moving there from lending is counted before, during and after, once', () => {
+  // 10,000 of lending's 20,600 moves in two halves; prices and all else stand still.
+  const states = [
+    { a: beforeMove, lend: 20600, perps: 12000 },
+    { a: withPerps([null, '11000', '17000'], ['11000', '11000', '11000', '17000'], { daily: '15600', hourly: '15600' }), lend: 15600, perps: 17000 },
+    { a: withPerps([null, '11000', '22000'], ['11000', '11000', '11000', '22000'], { daily: '10600', hourly: '10600' }), lend: 10600, perps: 22000 },
+  ]
+  for (const { a, lend, perps } of states) {
+    const { overview, series } = snapshotOf(a, countingPerps)
+    near(overview.tvl_usd, 38600 + 12000, 'tvl_usd')
+    assert.deepEqual(
+      overview.tvl_components.map((c) => [c.id, c.usd]),
+      [
+        ['lend', lend],
+        ['vault', 15000],
+        ['swap', 3000],
+        ['perps', perps],
+      ],
+    )
+    // 35,000 and 11,000 a day earlier: the day's own 3,600 and 1,000, nothing from the move.
+    near(overview.tvl_change_24h_usd, 4600, 'tvl_change_24h_usd')
+    near(overview.tvl_change_24h_pct, (4600 / 46000) * 100, 'tvl_change_24h_pct')
+    // Every day counts it, so turning it on puts no step in the chart.
+    assert.deepEqual(
+      series.tvl_daily.map((r) => r.perps_usd),
+      [0, 0, 11000, perps],
+    )
+  }
+  // Not counted, the same move reads as 10,000 leaving.
+  near(snapshotOf(states[2].a, config).overview.tvl_usd, 28600, 'tvl_usd without perps')
+})
+
+check('perps in TVL: while something held there has no price, the 24 h change is withheld', () => {
+  const lend = { daily: '10600', hourly: '10600' }
+  const unpricedNow = snapshotOf(withPerps([null, '11000', null], ['11000', '11000', '11000', null], lend), countingPerps)
+  assert.equal(unpricedNow.overview.tvl_change_24h_usd, null)
+  assert.equal(unpricedNow.overview.tvl_change_24h_pct, null)
+  assert.equal(unpricedNow.overview.tvl_components[3].usd, 11000)
+  const unpricedThen = snapshotOf(withPerps([null, '11000', '12000'], ['11000', null, '11000', '12000']), countingPerps)
+  assert.equal(unpricedThen.overview.tvl_change_24h_usd, null)
+})
+
+check('perps in TVL: the definitions say it is counted, and whose money it includes', () => {
+  const counted = snapshotOf(beforeMove, countingPerps)
+  const { tvl, perpsVaultCollateral } = liveDefinitions(counted)
+  assert.match(tvl.short, /vault assets and Arch Perps collateral, each asset/)
+  assert.match(tvl.long, /market maker, fee and insurance balances/)
+  assert.match(tvl.long, /past days included/)
+  assert.match(perpsVaultCollateral.short, /Counted in protocol TVL/)
+  const listed = (s: Snapshot) => definitionEntries(s).filter((d) => d.id === 'perps-vault-collateral')
+  assert.deepEqual(listed(counted), [perpsVaultCollateral])
+  assert.equal(definitionEntries(counted).length, definitionEntries(current).length)
 })
 
 let failed = 0

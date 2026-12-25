@@ -102,7 +102,8 @@ export interface TvlLeftOut {
   available_usd: number | null
 }
 
-export type TvlComponentId = 'lend' | 'vault' | 'swap'
+/** `perps` is present only where the total counts it. */
+export type TvlComponentId = 'lend' | 'vault' | 'swap' | 'perps'
 
 /** One product's share of locked value now. */
 export interface TvlComponent {
@@ -113,14 +114,16 @@ export interface TvlComponent {
 }
 
 export interface Overview {
-  /** Pool reserves + un-borrowed lending liquidity + vault assets, each asset
-   * once: vault shares supplied to Arch Lend count in the vault's assets only. */
+  /** Pool reserves + un-borrowed lending liquidity + vault assets, and what
+   * perps accounts hold where it is counted, each asset once: vault shares
+   * supplied to Arch Lend or held there count in the vault's assets only. */
   tvl_usd: number
   /** Between the latest hourly reading and the one 24 hours before it, both
-   * built the same way. Null without a reading that far back. */
+   * built the same way. Null without a reading that far back, or while what
+   * perps accounts hold is counted and has no price. */
   tvl_change_24h_pct: number | null
   tvl_change_24h_usd: number | null
-  /** In the order the chart stacks them; the three add to `tvl_usd`. */
+  /** In the order the chart stacks them; they add to `tvl_usd`. */
   tvl_components: TvlComponent[]
   /** `protocol`: the components as analytics' protocol chart serves them.
    * `rebuilt`: an older analytics build counts vault-share banks in its
@@ -161,6 +164,8 @@ export interface TvlDaily {
   swap_usd: number
   lend_usd: number
   vault_usd: number
+  /** Cash and coins in perps accounts. Absent where TVL does not count them. */
+  perps_usd?: number
 }
 
 export interface VolumeDaily {

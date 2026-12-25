@@ -2,6 +2,7 @@ import type { Snapshot } from '../data/snapshot'
 import PageHeader from '../components/PageHeader'
 import Panel from '../components/Panel'
 import { EmptyState } from '../components/ui'
+import { liveDefinitions, tvlCountsPerps } from '../lib/definitions'
 import DailyVolume from './perps/DailyVolume'
 import ExchangeHealth from './perps/ExchangeHealth'
 import FundingHistory from './perps/FundingHistory'
@@ -32,7 +33,11 @@ export default function Perps({ data }: { data: Snapshot }) {
         </Panel>
       ) : (
         <>
-          <Summary perps={perps} />
+          <Summary
+            perps={perps}
+            vaultCollateral={liveDefinitions(data).perpsVaultCollateral}
+            inTvl={tvlCountsPerps(data.overview)}
+          />
           <DailyVolume perps={perps} meta={meta} />
           <ExchangeHealth perps={perps} meta={meta} />
           <OpenInterestBreakdown perps={perps} meta={meta} />

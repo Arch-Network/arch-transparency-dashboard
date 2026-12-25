@@ -71,6 +71,16 @@ environment (`server/config.ts`):
 | `PERPS_BASE_URL` | `https://perps.arch.network` (`https://perps.arch.network/testnet` on testnet; set empty to disable) |
 | `ABTC_MINT`, `AUSD_MINT`, `CLAMM_PROGRAM_ID`, `ARCH_LEND_PROGRAM_ID`, `VAULTS_PROGRAM_ID`, `PROPAMM_PROGRAM_ID`, `PERPS_PROGRAM_ID` | the mainnet addresses |
 | `HISTORY_START` | `2026-10-15T00:00:00Z` |
+| `TVL_COUNTS_PERPS` | off; `true` counts perps collateral in TVL (below) |
+
+**Counting perps in TVL.** TVL has left out what Arch Perps accounts hold. When
+Arch Lend supplies move into those accounts, lending falls by what they gain, so
+set `TVL_COUNTS_PERPS=true` just before the first supply moves. It adds
+analytics' `perps_collateral_usd` to every day of the history and to both ends
+of the 24-hour change, so the move itself changes nothing. The published total
+and its history rise once, by what the accounts already hold, and the TVL
+definition says so. It needs an analytics build that serves the column; without
+one it has no effect.
 
 ## Build and check
 

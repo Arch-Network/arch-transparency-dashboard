@@ -25,6 +25,10 @@ export interface Config {
   /** Optional Bearer token when `PRIME_TRANSPARENCY_API_BASE` points to an
    * authenticated proxy. Never sent to the public analytics API unless set. */
   theyaApiToken: string | undefined
+  /** Count what perps accounts hold in locked value, on every day of the
+   * history. Off, the published total is what it was before Arch Lend supplies
+   * moved into those accounts; turn it on just before the first one moves. */
+  tvlCountsPerps: boolean
   abtcMint: string
   ausdMint: string
   /** The Arch Prime programs, by address (hex): the ids the analytics
@@ -64,6 +68,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     perpsBaseUrl,
     theyaApiBaseUrl,
     theyaApiToken: env.THEYA_API_TOKEN || undefined,
+    tvlCountsPerps: env.TVL_COUNTS_PERPS === 'true',
     abtcMint: env.ABTC_MINT ?? '5b29d2ff08829791698237a6d056ec9fab29187072819b7bf7a43e431f027f18',
     ausdMint: env.AUSD_MINT ?? 'b8586267326264db356ca4c92b61dee74b4510cb95488897191d18520b3b18a4',
     programs: {

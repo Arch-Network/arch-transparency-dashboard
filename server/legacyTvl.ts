@@ -55,7 +55,7 @@ export function legacyTvl(a: AnalyticsData, legacy: LegacyTvlData, markets: Mark
   swap[open] = sum(a.pools.map((p) => num(p.tvl_usd)))
   lend[open] = sum(markets.filter((m) => !m.vault_shares).map((m) => m.available_usd ?? 0))
   vault[open] = sum(a.vaults.map((v) => num(v.tvl_usd)))
-  return { swap, lend, vault, change24h: tvlChange(hourlyWithoutShareBanks(a, legacy)) }
+  return { swap, lend, vault, perps: null, change24h: tvlChange(hourlyWithoutShareBanks(a, legacy)) }
 }
 
 function lendLiquidityByDay(legacy: LegacyTvlData, axis: string[]): number[] {

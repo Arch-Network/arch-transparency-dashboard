@@ -2,7 +2,7 @@ import type { Snapshot, TvlComponentId } from '../../data/snapshot'
 import DataTable, { Stacked, type Column } from '../../components/DataTable'
 import Panel from '../../components/Panel'
 import SourceLine from '../../components/SourceLine'
-import { definitions } from '../../lib/definitions'
+import { definitions, tvlCountsPerps } from '../../lib/definitions'
 import { fmtNum, fmtUsd, usdColumn } from '../../lib/format'
 import { analyticsLinks, perpsLinks } from '../../lib/links'
 import { usePageHref } from '../../lib/range'
@@ -24,6 +24,7 @@ interface ProductRow {
 
 function productRows({ overview, lend, vaults, perps }: Snapshot): ProductRow[] {
   const locked = (id: TvlComponentId) => overview.tvl_components.find((c) => c.id === id)?.usd ?? 0
+  const perpsInTvl = tvlCountsPerps(overview)
   const vaultNet = vaults.reduce((total, v) => total + v.deposits_24h_usd - v.redemptions_24h_usd, 0)
   const credited = overview.lender_interest_method === 'credited'
   const lockedUsd = usdColumn([
@@ -102,8 +103,16 @@ function productRows({ overview, lend, vaults, perps }: Snapshot): ProductRow[] 
             name: 'Arch Perps',
             color: productColors.perps,
             page: 'perps' as const,
-            locked: perps.on_chain ? lockedUsd(perps.on_chain.total_balance_usd) : 'Not counted',
-            lockedNote: perps.on_chain ? 'vault collateral (ex-TVL)' : `maker ${fmtUsd(perps.maker_equity_usd)}`,
+            locked: perpsInTvl
+              ? lockedUsd(locked('perps'))
+              : perps.on_chain
+                ? lockedUsd(perps.on_chain.total_balance_usd)
+                : 'Not counted',
+            lockedNote: perpsInTvl
+              ? 'collateral, cash and coins'
+              : perps.on_chain
+                ? 'vault collateral (ex-TVL)'
+                : `maker ${fmtUsd(perps.maker_equity_usd)}`,
             activity: perps.volume_24h_usd !== null ? activityUsd(perps.volume_24h_usd) : '—',
             activityNote: `24h vol · ${fmtUsd(perps.gross_open_interest_usd)} OI`,
             earned: earnedUsd(perps.fees_collected_usd),

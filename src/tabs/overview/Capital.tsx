@@ -17,7 +17,7 @@ import Panel from '../../components/Panel'
 import RangeToggle, { RANGES, sliceRange, type Range } from '../../components/RangeToggle'
 import SourceLine from '../../components/SourceLine'
 import { axisProps, chartMargin, dayAxis, gridProps, legendProps, lineProps, tooltipProps } from '../../lib/chart'
-import { liveDefinitions } from '../../lib/definitions'
+import { liveDefinitions, tvlCountsPerps } from '../../lib/definitions'
 import { fmtDateShort, fmtUsd } from '../../lib/format'
 import { analyticsLinks } from '../../lib/links'
 import { colors, productColors } from '../../theme'
@@ -26,6 +26,7 @@ const PARTS: Record<TvlComponentId, { label: string; dataKey: keyof TvlDaily; co
   lend: { label: 'Lend liquidity', dataKey: 'lend_usd', color: productColors.lend },
   vault: { label: 'Vault assets', dataKey: 'vault_usd', color: productColors.vaults },
   swap: { label: 'Swap liquidity', dataKey: 'swap_usd', color: productColors.swap },
+  perps: { label: 'Perps collateral', dataKey: 'perps_usd', color: productColors.perps },
 }
 
 /** Row 1 of Overview's 2-column visual chart grid: TVL Over Time | Daily Volume (with cumulative overlay). */
@@ -51,7 +52,7 @@ function TvlChart({ data }: { data: Snapshot }) {
       id="tvl"
       title="TVL Over Time"
       subtitle={
-        'Stacked by product: Arch Lend liquidity, vault assets, Swap liquidity.' +
+        `Stacked by product: Arch Lend liquidity, vault assets, Swap liquidity${tvlCountsPerps(overview) ? ', Perps collateral' : ''}.` +
         (overview.tvl_left_out.length > 0 ? ` Excludes ${fmtUsd(leftOutUsd)} unpriced.` : '')
       }
       definition={definition}
@@ -68,7 +69,8 @@ function TvlChart({ data }: { data: Snapshot }) {
                 lend_usd: r.lend_usd,
                 vault_usd: r.vault_usd,
                 swap_usd: r.swap_usd,
-                total_usd: r.lend_usd + r.vault_usd + r.swap_usd,
+                ...(r.perps_usd !== undefined && { perps_usd: r.perps_usd }),
+                total_usd: r.lend_usd + r.vault_usd + r.swap_usd + (r.perps_usd ?? 0),
               })),
           }}
         />

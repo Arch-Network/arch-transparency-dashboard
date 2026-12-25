@@ -30,6 +30,7 @@ export const config: Config = {
   perpsBaseUrl: 'https://perps.example',
   theyaApiBaseUrl: null,
   theyaApiToken: undefined,
+  tvlCountsPerps: false,
   abtcMint: BTC,
   ausdMint: USD,
   programs: {

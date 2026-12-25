@@ -30,7 +30,7 @@ export function assemble(
   const today = dayOf(now.toISOString())
   const lend = buildLend(a, symbolOf, today, cfg)
   const axis = dayAxis(firstDay(a) ?? today, today)
-  const tvl = a.legacyTvl ? legacyTvl(a, a.legacyTvl, lend.markets, axis) : protocolTvl(a, axis)
+  const tvl = a.legacyTvl ? legacyTvl(a, a.legacyTvl, lend.markets, axis) : protocolTvl(a, axis, cfg.tvlCountsPerps)
   const series = buildSeries(a, e, axis, tvl)
   return {
     meta: {
@@ -96,7 +96,13 @@ function buildSeries(a: AnalyticsData, e: ExplorerData | null, axis: string[], t
   const firstTx = e ? e.txVolume.findIndex((d) => d.count > 0) : -1
 
   return {
-    tvl_daily: axis.map((date, i) => ({ date, swap_usd: tvl.swap[i], lend_usd: tvl.lend[i], vault_usd: tvl.vault[i] })),
+    tvl_daily: axis.map((date, i) => ({
+      date,
+      swap_usd: tvl.swap[i],
+      lend_usd: tvl.lend[i],
+      vault_usd: tvl.vault[i],
+      ...(tvl.perps && { perps_usd: tvl.perps[i] }),
+    })),
     volume_daily: axis.map((date, i) => ({
       date,
       pool_usd: pool[i],
@@ -123,14 +129,18 @@ function buildOverview(a: AnalyticsData, series: Series, tvl: TvlReadings, lend:
   const swap = tvl.swap.at(-1) ?? 0
   const lendLiquidity = tvl.lend.at(-1) ?? 0
   const vault = tvl.vault.at(-1) ?? 0
+  const perps = tvl.perps?.at(-1)
   return {
-    tvl_usd: swap + lendLiquidity + vault,
+    tvl_usd: swap + lendLiquidity + vault + (perps ?? 0),
     tvl_change_24h_pct: tvl.change24h?.pct ?? null,
     tvl_change_24h_usd: tvl.change24h?.usd ?? null,
     tvl_components: [
       { id: 'lend', usd: lendLiquidity, change_24h_pct: tvl.change24h?.lendPct ?? null },
       { id: 'vault', usd: vault, change_24h_pct: tvl.change24h?.vaultPct ?? null },
       { id: 'swap', usd: swap, change_24h_pct: tvl.change24h?.swapPct ?? null },
+      ...(perps === undefined
+        ? []
+        : [{ id: 'perps' as const, usd: perps, change_24h_pct: tvl.change24h?.perpsPct ?? null }]),
     ],
     tvl_method: a.legacyTvl ? 'rebuilt' : 'protocol',
     tvl_left_out: a.legacyTvl

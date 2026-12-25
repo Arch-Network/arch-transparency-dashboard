@@ -18,7 +18,7 @@ const MAX_ASSETS = 8
  * Right: Available Liquidity (clean horizontal bar meters across Lend, Swap, and Perps vault)
  */
 export default function MarketBreakdown({ data }: { data: Snapshot }) {
-  const { lend, pools, perps, meta } = data
+  const { lend, pools, perps, meta, overview } = data
   const api = analyticsLinks(meta)
   const href = usePageHref()
 
@@ -32,6 +32,10 @@ export default function MarketBreakdown({ data }: { data: Snapshot }) {
     borrowed_usd: m.borrowed_usd ?? 0,
   }))
 
+  // Where TVL counts perps this is TVL's own figure, coins included.
+  const perpsInTvl = overview.tvl_components.find((c) => c.id === 'perps')?.usd
+  const perpsHeld = perpsInTvl ?? perps?.on_chain?.total_balance_usd ?? 0
+
   const liquidityRows: { label: string; value: number; tag?: string; color?: string }[] = [
     ...fundedMarkets
       .filter((m) => (m.available_usd ?? 0) >= 1)
@@ -41,12 +45,12 @@ export default function MarketBreakdown({ data }: { data: Snapshot }) {
       .filter((p) => p.tvl_usd >= 1)
       .slice(0, 4)
       .map((p) => ({ label: `${p.pair} pool`, value: p.tvl_usd })),
-    ...(perps?.on_chain && perps.on_chain.total_balance_usd > 0
+    ...(perpsHeld > 0
       ? [
           {
             label: 'Arch Perps Vault',
-            value: perps.on_chain.total_balance_usd,
-            tag: 'separate from TVL',
+            value: perpsHeld,
+            tag: perpsInTvl === undefined ? 'separate from TVL' : undefined,
             color: productColors.perps,
           },
         ]

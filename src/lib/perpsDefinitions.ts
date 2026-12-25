@@ -61,6 +61,13 @@ export const perpsDefinitions = {
   },
 } as const satisfies Record<string, Definition>
 
+/** `vaultCollateral` where the Overview's TVL counts what perps accounts hold. */
+export const vaultCollateralInTvl: Definition = {
+  ...perpsDefinitions.vaultCollateral,
+  short: 'Total cash collateral recorded on chain in the perps Exchange account: the sum of all trader, maker, fee and insurance account balances. Counted in protocol TVL.',
+  long: 'Total aUSD collateral recorded in the perps program’s on-chain Exchange account (`total_balance`), read directly through the public Arch RPC on each snapshot refresh. It equals the sum of the cash in every on-chain perps account — covering the maker’s collateral, trader deposits, accumulated fees, and the insurance fund — as of the last on-chain settlement batch. Coins held in the accounts beside that cash are not in this figure. The Overview’s protocol TVL counts both, as Arch Prime Analytics reads them.',
+}
+
 export const perpsDefinitionList: Definition[] = [
   perpsDefinitions.openInterest,
   perpsDefinitions.volume,

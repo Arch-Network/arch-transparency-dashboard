@@ -1,6 +1,6 @@
-import type { EmodePairing, Snapshot } from '../data/snapshot'
+import type { EmodePairing, Overview, Snapshot } from '../data/snapshot'
 import { fmtList, fmtPct, fmtUsd } from './format'
-import { perpsDefinitionList } from './perpsDefinitions'
+import { perpsDefinitionList, perpsDefinitions, vaultCollateralInTvl } from './perpsDefinitions'
 import { theyaDefinitions } from './theyaDefinitions'
 
 // Definitions of the live metrics, worded to match how each number is
@@ -231,10 +231,14 @@ const WITHDRAWAL_ROUNDING =
  * 2026). The snapshot names the source but not the product. */
 const COINBASE_PRODUCT: Record<string, string | undefined> = { aETH: 'ETH-USD', aHYPE: 'HYPE-USD' }
 
+/** Whether TVL counts what perps accounts hold. */
+export const tvlCountsPerps = (overview: Overview): boolean => overview.tvl_components.some((c) => c.id === 'perps')
+
 /** Definitions whose wording follows what the analytics build behind this
  * snapshot serves, so each describes the number actually on the page. */
 export function liveDefinitions({ meta, overview, lend }: Snapshot) {
   const leftOut = overview.tvl_left_out
+  const withPerps = tvlCountsPerps(overview)
   const leftOutUsd = leftOut.reduce((total, m) => total + (m.available_usd ?? 0), 0)
   const unreferenced = lend.markets.filter((m) => m.price?.source === 'oracle').map((m) => m.symbol)
   const alsoCoinbase = lend.markets
@@ -253,10 +257,13 @@ export function liveDefinitions({ meta, overview, lend }: Snapshot) {
       id: 'tvl',
       term: 'Total value locked (TVL)',
       short:
-        'Swap pool reserves, un-borrowed Arch Lend liquidity and vault assets, each asset counted once. Excludes the PropAMM market maker’s own inventory, which is not user deposits' +
+        `Swap pool reserves, un-borrowed Arch Lend liquidity${withPerps ? ', vault assets and Arch Perps collateral' : ' and vault assets'}, each asset counted once. Excludes the PropAMM market maker’s own inventory, which is not user deposits` +
         (overview.tvl_method === 'protocol' ? ', and tokens with no reference price.' : '.'),
       long:
-        'USD value of assets held in Arch Prime: Swap pool reserves, liquidity available to borrow in Arch Lend, and assets held by vaults. Each asset is counted once: borrowed funds are not counted, and vault shares supplied to Arch Lend count in the vault’s assets only. ' +
+        `USD value of assets held in Arch Prime: Swap pool reserves, liquidity available to borrow in Arch Lend, ${withPerps ? 'assets held by vaults, and the cash and coins in Arch Perps accounts' : 'and assets held by vaults'}. Each asset is counted once: borrowed funds are not counted, and vault shares supplied to Arch Lend${withPerps ? ' or held in Arch Perps' : ''} count in the vault’s assets only. ` +
+        (withPerps
+          ? 'Arch Perps collateral includes the exchange’s own market maker, fee and insurance balances. This page kept it out of TVL until Arch Lend supplies began to move into Arch Perps accounts; from then on it is counted on every day of the chart, past days included, so a supply that moves is in the total before and after. '
+          : '') +
         (overview.tvl_method === 'protocol'
           ? 'Each day on the chart is that day’s closing balances; the last point is now, on a day still open. Not included: deposits of a token Arch Prime Analytics has no reference price for' +
             (leftOut.length > 0
@@ -266,6 +273,7 @@ export function liveDefinitions({ meta, overview, lend }: Snapshot) {
         ' The 24-hour change compares the latest hourly reading with the one 24 hours before it. ' +
         PROPAMM_INVENTORY,
     },
+    perpsVaultCollateral: withPerps ? vaultCollateralInTvl : perpsDefinitions.vaultCollateral,
     volume: {
       id: 'volume',
       term: withPropAmm ? 'Trading volume' : 'Pool swap volume',
@@ -370,6 +378,6 @@ export function definitionEntries(snapshot: Snapshot): Definition[] {
     theyaDefinitions.combinedAssets,
     theyaDefinitions.theyaUsers,
     live.pricing,
-    ...perpsDefinitionList,
+    ...perpsDefinitionList.map((d) => (d.id === live.perpsVaultCollateral.id ? live.perpsVaultCollateral : d)),
   ]
 }

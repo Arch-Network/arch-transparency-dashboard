@@ -19,7 +19,7 @@ export default function Summary({ data }: { data: Snapshot }) {
   const book = lend.loan_book
   const withPropAmm = overview.propamm_volume_cum_usd !== null
   const credited = overview.lender_interest_method === 'credited'
-  const tvlTotals = series.tvl_daily.map((r) => r.swap_usd + r.lend_usd + r.vault_usd)
+  const tvlTotals = series.tvl_daily.map((r) => r.swap_usd + r.lend_usd + r.vault_usd + (r.perps_usd ?? 0))
   const busiest = [...lend.markets].sort((a, b) => (b.borrowed_usd ?? 0) - (a.borrowed_usd ?? 0))[0]
 
   const stripItems: MetricBarItem[] = [
