@@ -42,7 +42,10 @@ export interface SnapshotMeta {
   /** Analytics build and the revision of its published numbers. */
   analytics_version: string
   data_revision: number
-  /** Upstream sections that failed and were left out of this snapshot. */
+  /** Upstream sections that failed and were left out of this snapshot.
+   * `perps_tvl`: TVL is to count what perps accounts hold and analytics serves
+   * no figure for it now, so TVL is held at its last whole reading, or leaves
+   * perps out where no day has one. */
   degraded: string[]
   /** When the slowest analytics decoder last completed an ingest pass. */
   analytics_synced_at: string | null
@@ -119,8 +122,7 @@ export interface Overview {
    * supplied to Arch Lend or held there count in the vault's assets only. */
   tvl_usd: number
   /** Between the latest hourly reading and the one 24 hours before it, both
-   * built the same way. Null without a reading that far back, or while what
-   * perps accounts hold is counted and has no price. */
+   * built the same way. Null without a reading that far back. */
   tvl_change_24h_pct: number | null
   tvl_change_24h_usd: number | null
   /** In the order the chart stacks them; they add to `tvl_usd`. */

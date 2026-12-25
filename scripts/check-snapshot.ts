@@ -836,14 +836,17 @@ const countingPerps = { ...config, tvlCountsPerps: true }
 const snapshotOf = (a: AnalyticsData, cfg: Config) => assemble(a, explorer, bridges, cfg, NOW, perpsFixture)
 const beforeMove = withPerps([null, '11000', '12000'], ['11000', '11000', '11000', '12000'])
 
-check('perps in TVL: nothing changes until it is asked for and analytics serves it in both charts', () => {
+check('perps in TVL: nothing changes until it is asked for and analytics serves it', () => {
   assert.equal(loadConfig({}).tvlCountsPerps, false)
-  assert.equal(loadConfig({ TVL_COUNTS_PERPS: 'true' }).tvlCountsPerps, true)
+  assert.equal(loadConfig({ TVL_COUNTS_PERPS: '' }).tvlCountsPerps, false)
+  for (const on of ['true', 'TRUE', 'true ']) assert.equal(loadConfig({ TVL_COUNTS_PERPS: on }).tvlCountsPerps, true)
+  for (const typo of ['1', 'yes', 'ture']) assert.throws(() => loadConfig({ TVL_COUNTS_PERPS: typo }), /TVL_COUNTS_PERPS/)
   assert.deepEqual(snapshotOf(beforeMove, config), current)
-  assert.deepEqual(snapshotOf(analytics, countingPerps), current)
-  assert.deepEqual(snapshotOf({ ...beforeMove, tvlDaily: analytics.tvlDaily }, countingPerps), current)
-  assert.deepEqual(snapshotOf({ ...beforeMove, tvlHourly: analytics.tvlHourly }, countingPerps), current)
-  assert.deepEqual(snapshotOf(olderAnalytics, countingPerps), older)
+  // Asked for and not served: the same figures, with the gap named.
+  const unserved = (s: Snapshot) => ({ ...s, meta: { ...s.meta, degraded: ['perps_tvl'] } })
+  assert.deepEqual(snapshotOf(analytics, countingPerps), unserved(current))
+  assert.deepEqual(snapshotOf({ ...beforeMove, tvlDaily: analytics.tvlDaily }, countingPerps), unserved(current))
+  assert.deepEqual(snapshotOf(olderAnalytics, countingPerps), unserved(older))
   const definition = liveDefinitions(current)
   assert.match(definition.tvl.short, /un-borrowed Arch Lend liquidity and vault assets, each asset/)
   assert.doesNotMatch(definition.tvl.long, /Perps/)
@@ -858,7 +861,8 @@ check('perps in TVL: a supply moving there from lending is counted before, durin
     { a: withPerps([null, '11000', '22000'], ['11000', '11000', '11000', '22000'], { daily: '10600', hourly: '10600' }), lend: 10600, perps: 22000 },
   ]
   for (const { a, lend, perps } of states) {
-    const { overview, series } = snapshotOf(a, countingPerps)
+    const { meta, overview, series } = snapshotOf(a, countingPerps)
+    assert.deepEqual(meta.degraded, [])
     near(overview.tvl_usd, 38600 + 12000, 'tvl_usd')
     assert.deepEqual(
       overview.tvl_components.map((c) => [c.id, c.usd]),
@@ -882,14 +886,33 @@ check('perps in TVL: a supply moving there from lending is counted before, durin
   near(snapshotOf(states[2].a, config).overview.tvl_usd, 28600, 'tvl_usd without perps')
 })
 
-check('perps in TVL: while something held there has no price, the 24 h change is withheld', () => {
+check('perps in TVL: while something held there has no price, the total holds its last whole reading', () => {
+  // 10,000 has left lending, and what it became in perps has no price.
   const lend = { daily: '10600', hourly: '10600' }
-  const unpricedNow = snapshotOf(withPerps([null, '11000', null], ['11000', '11000', '11000', null], lend), countingPerps)
-  assert.equal(unpricedNow.overview.tvl_change_24h_usd, null)
-  assert.equal(unpricedNow.overview.tvl_change_24h_pct, null)
-  assert.equal(unpricedNow.overview.tvl_components[3].usd, 11000)
-  const unpricedThen = snapshotOf(withPerps([null, '11000', '12000'], ['11000', null, '11000', '12000']), countingPerps)
-  assert.equal(unpricedThen.overview.tvl_change_24h_usd, null)
+  const totals = (s: Snapshot) => s.series.tvl_daily.map((r) => r.swap_usd + r.lend_usd + r.vault_usd + (r.perps_usd ?? 0))
+
+  // Unpriced since this hour: the hour before stands for today, all of it.
+  const thisHour = { ...beforeMove.tvlHourly[3], t: '2026-11-04T13:00:00Z', lend_available_usd: '10600', perps_collateral_usd: null }
+  const held = snapshotOf(
+    { ...withPerps([null, '11000', null], [], lend), tvlHourly: [...beforeMove.tvlHourly, thisHour] },
+    countingPerps,
+  )
+  near(held.overview.tvl_usd, 50600, 'tvl_usd')
+  near(held.overview.tvl_change_24h_usd, 4600, 'tvl_change_24h_usd')
+  assert.deepEqual(totals(held), [16000, 16000, 43000, 50600])
+  assert.deepEqual(held.meta.degraded, ['perps_tvl'])
+
+  // Unpriced all day: yesterday's close stands, and no change is given.
+  const allDay = snapshotOf(withPerps([null, '11000', null], ['11000', '11000', '11000', null], lend), countingPerps)
+  near(allDay.overview.tvl_usd, 43000, 'tvl_usd')
+  assert.equal(allDay.overview.tvl_change_24h_usd, null)
+  assert.deepEqual(totals(allDay), [16000, 16000, 43000, 43000])
+
+  // No hourly figure at all: the total still counts perps, with no change given.
+  const hourlyLess = snapshotOf({ ...beforeMove, tvlHourly: analytics.tvlHourly }, countingPerps)
+  near(hourlyLess.overview.tvl_usd, 50600, 'tvl_usd')
+  assert.equal(hourlyLess.overview.tvl_change_24h_usd, null)
+  assert.deepEqual(totals(hourlyLess), [16000, 16000, 43000, 50600])
 })
 
 check('perps in TVL: the definitions say it is counted, and whose money it includes', () => {

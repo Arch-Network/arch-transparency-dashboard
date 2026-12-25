@@ -8,7 +8,7 @@ import { buildLend, type SymbolOf } from './lend.js'
 import { buildPerps, type PerpsData } from './perps.js'
 import { buildPools, buildVaults } from './products.js'
 import { dayAxis, dayOf, flowByDay, num, runningTotal, sum } from './series.js'
-import { protocolTvl, type TvlReadings } from './tvl.js'
+import { hasPerps, protocolTvl, type TvlReadings } from './tvl.js'
 import { buildUsers } from './users.js'
 
 // Pure mapping from the upstream payloads to the dashboard's contract.
@@ -44,6 +44,7 @@ export function assemble(
         ...(cfg.archRpcUrl && !bridges ? ['bridges'] : []),
         ...(cfg.perpsBaseUrl && !perpsData ? ['perps'] : []),
         ...(cfg.theyaApiBaseUrl && !theya ? ['theya'] : []),
+        ...(cfg.tvlCountsPerps && !hasPerps(a.tvlDaily.at(-1)) ? ['perps_tvl'] : []),
       ],
       analytics_synced_at: a.sync.checkpoints.map((c) => c.updated_at).sort()[0] ?? null,
       analytics_replaying: a.sync.replays.length > 0,

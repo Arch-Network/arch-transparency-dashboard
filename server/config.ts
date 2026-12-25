@@ -58,6 +58,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       : network === 'mainnet'
         ? analyticsBaseUrl
         : null
+  // A misspelt setting would leave supplies that moved out of the total.
+  const tvlCountsPerps = env.TVL_COUNTS_PERPS?.trim().toLowerCase() || 'false'
+  if (!/^(true|false)$/.test(tvlCountsPerps)) {
+    throw new Error(`TVL_COUNTS_PERPS must be true or false, not ${tvlCountsPerps}`)
+  }
   return {
     network,
     analyticsBaseUrl,
@@ -68,7 +73,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     perpsBaseUrl,
     theyaApiBaseUrl,
     theyaApiToken: env.THEYA_API_TOKEN || undefined,
-    tvlCountsPerps: env.TVL_COUNTS_PERPS === 'true',
+    tvlCountsPerps: tvlCountsPerps === 'true',
     abtcMint: env.ABTC_MINT ?? '5b29d2ff08829791698237a6d056ec9fab29187072819b7bf7a43e431f027f18',
     ausdMint: env.AUSD_MINT ?? 'b8586267326264db356ca4c92b61dee74b4510cb95488897191d18520b3b18a4',
     programs: {

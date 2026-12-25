@@ -1,4 +1,5 @@
 import type { Snapshot } from '../data/snapshot'
+import { tvlCountsPerps } from '../lib/definitions'
 import { fmtTs } from '../lib/format'
 import { lagging } from '../lib/status'
 import { Skeleton, StatStrip } from './ui'
@@ -92,6 +93,13 @@ export default function Notices({ data, error }: { data: Snapshot; error: string
       : []),
     ...(data.meta.degraded.includes('perps')
       ? ['The Arch Perps engine did not answer, so perpetuals figures are left out until the next refresh.']
+      : []),
+    ...(data.meta.degraded.includes('perps_tvl')
+      ? [
+          tvlCountsPerps(data.overview)
+            ? 'Arch Prime Analytics has no current USD value for what Arch Perps accounts hold, so TVL is held at its last complete reading.'
+            : 'Arch Prime Analytics is not serving what Arch Perps accounts hold, so TVL leaves it out and may read low.',
+        ]
       : []),
     ...(data.perps?.halted
       ? [`The Arch Perps engine is currently halted: ${data.perps.halted}.`]

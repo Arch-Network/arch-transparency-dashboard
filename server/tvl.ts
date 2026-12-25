@@ -1,5 +1,5 @@
-import type { AnalyticsData } from './analytics.js'
-import { dayApart, levelByDay, numOrNull, pctChange } from './series.js'
+import type { AnalyticsData, ChartRow } from './analytics.js'
+import { dayApart, levelByDay, num, pctChange } from './series.js'
 
 // Locked value as analytics' protocol chart serves it: components that add to
 // the total with no asset counted twice, each bucket its closing state.
@@ -12,8 +12,7 @@ export const TVL_COLUMNS = ['swap_liquidity_usd', 'lend_available_usd', 'vault_a
  * no price. */
 const PERPS_COLUMN = 'perps_collateral_usd'
 
-const servesPerps = (a: AnalyticsData): boolean =>
-  [a.tvlDaily, a.tvlHourly].every((rows) => rows.some((row) => PERPS_COLUMN in row))
+export const hasPerps = (row: ChartRow | undefined): boolean => row?.[PERPS_COLUMN] != null
 
 /** Locked value by product at one hour. */
 export interface HourlyTvl {
@@ -21,8 +20,8 @@ export interface HourlyTvl {
   swap: number
   lend: number
   vault: number
-  /** Zero where perps is not counted; null while it has no figure. */
-  perps: number | null
+  /** Zero where perps is not counted. */
+  perps: number
 }
 
 /** Change over 24 hours between two hourly readings built the same way. */
@@ -43,47 +42,50 @@ export interface TvlReadings {
   vault: number[]
   /** Null where perps is not counted. */
   perps: number[] | null
-  /** Null without an hourly reading 24 hours back, or while either reading
-   * lacks the perps figure it should count. */
+  /** Null without an hourly reading 24 hours back. */
   change24h: TvlChange | null
 }
 
+/** With perps counted, a bucket it has no figure for is passed over whole, the
+ * other components with it: holding perps alone while supplies leave lending
+ * would show money leaving. A day passed over keeps its last whole hour. */
 export function protocolTvl(a: AnalyticsData, axis: string[], countsPerps: boolean): TvlReadings {
-  const withPerps = countsPerps && servesPerps(a)
-  const [swap, lend, vault] = TVL_COLUMNS.map((column) => levelByDay(a.tvlDaily, column, axis))
-  const perps = withPerps ? levelByDay(a.tvlDaily, PERPS_COLUMN, axis) : null
-  return { swap, lend, vault, perps, change24h: tvlChange(hourlyTvl(a, withPerps)) }
+  // Days before the first figure are whole: perps accounts held nothing yet.
+  const first = countsPerps ? a.tvlDaily.findIndex(hasPerps) : -1
+  const withPerps = first >= 0
+  const hourly = withPerps ? a.tvlHourly.filter(hasPerps) : a.tvlHourly
+  const daily = withPerps ? [...hourly, ...a.tvlDaily.filter((row, i) => i < first || hasPerps(row))] : a.tvlDaily
+  const [swap, lend, vault] = TVL_COLUMNS.map((column) => levelByDay(daily, column, axis))
+  const perps = withPerps ? levelByDay(daily, PERPS_COLUMN, axis) : null
+  return { swap, lend, vault, perps, change24h: tvlChange(hourlyTvl(hourly, withPerps)) }
 }
 
 /** The chart's components at each hour of the hourly window, each held
- * forward over a missing reading. Perps is not: a total that held it while
- * supplies leave lending would show money leaving. */
-export function hourlyTvl(a: AnalyticsData, withPerps = false): HourlyTvl[] {
+ * forward over a missing reading. */
+export function hourlyTvl(rows: ChartRow[], withPerps = false): HourlyTvl[] {
   const held = [0, 0, 0]
-  return a.tvlHourly.map((row) => {
+  return rows.map((row) => {
     TVL_COLUMNS.forEach((column, i) => {
       const v = row[column]
       if (v != null) held[i] = Number(v)
     })
-    const perps = withPerps ? numOrNull(row[PERPS_COLUMN]) : 0
+    const perps = withPerps ? num(row[PERPS_COLUMN]) : 0
     return { t: Date.parse(row.t), swap: held[0], lend: held[1], vault: held[2], perps }
   })
 }
 
-const total = (r: HourlyTvl): number | null => (r.perps === null ? null : r.swap + r.lend + r.vault + r.perps)
+const total = (r: HourlyTvl): number => r.swap + r.lend + r.vault + r.perps
 
 export function tvlChange(readings: HourlyTvl[]): TvlChange | null {
   const pair = dayApart(readings)
   if (!pair) return null
   const { then, now } = pair
-  const [before, after] = [total(then), total(now)]
-  if (before === null || after === null) return null
   return {
-    usd: after - before,
-    pct: pctChange(before, after),
+    usd: total(now) - total(then),
+    pct: pctChange(total(then), total(now)),
     swapPct: pctChange(then.swap, now.swap),
     lendPct: pctChange(then.lend, now.lend),
     vaultPct: pctChange(then.vault, now.vault),
-    perpsPct: pctChange(then.perps ?? 0, now.perps ?? 0),
+    perpsPct: pctChange(then.perps, now.perps),
   }
 }

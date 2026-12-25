@@ -74,7 +74,7 @@ function lendLiquidityByDay(legacy: LegacyTvlData, axis: string[]): number[] {
 function hourlyWithoutShareBanks(a: AnalyticsData, legacy: LegacyTvlData): HourlyTvl[] {
   const shareBanks = legacy.shareBankHourly.map((rows) => new Map(rows.map((r) => [Date.parse(r.t), r.v])))
   const shares = shareBanks.map(() => 0)
-  return hourlyTvl(a).map((reading) => {
+  return hourlyTvl(a.tvlHourly).map((reading) => {
     shareBanks.forEach((byHour, i) => {
       const v = byHour.get(reading.t)
       if (v != null) shares[i] = Number(v)

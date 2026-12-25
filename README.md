@@ -79,8 +79,13 @@ set `TVL_COUNTS_PERPS=true` just before the first supply moves. It adds
 analytics' `perps_collateral_usd` to every day of the history and to both ends
 of the 24-hour change, so the move itself changes nothing. The published total
 and its history rise once, by what the accounts already hold, and the TVL
-definition says so. It needs an analytics build that serves the column; without
-one it has no effect.
+definition says so.
+
+It needs an analytics build that serves the column. Where the latest day has no
+figure, the page says so and `meta.degraded` names `perps_tvl`: check it is not
+there before the first supply moves. TVL is then held at its last complete
+reading, or leaves perps out if analytics serves no day of it. A value other
+than `true` or `false` stops the server from starting.
 
 ## Build and check
 
