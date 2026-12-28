@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { archLadder, type ArchMakerQuotes } from '../server/archLadder.js'
 import { assemble } from '../server/assemble.js'
-import { decodeBridges } from '../server/bridge.js'
+import type { ChainAccount } from '../server/archRpc.js'
+import { decodeBridges, type BridgeAccounts } from '../server/bridge.js'
+import { marketsByClass, unclassified } from '../src/lib/perpsMarketClass.js'
 import { loadConfig } from '../server/config.js'
 import type { GetJson } from '../server/http.js'
 import { decodePerpsExchange } from '../server/perps.js'
@@ -299,55 +301,62 @@ check('a withdrawal leaves the debt over what remains, and cannot take what is b
   near(most.unmet_usd, 150, 'unmet after 75%')
 })
 
-check('the bridges’ settings are decoded from their accounts as the chain holds them', () => {
+check('the bridge’s settings are decoded from its accounts, with every route each token has', () => {
+  const usdc = (id: number, network: string) => ({
+    id,
+    network,
+    min_redemption: 10,
+    redemption_fee: 0.1,
+    deposits_enabled: true,
+    redemptions_enabled: true,
+  })
   assert.deepEqual(current.bridges, {
     read_at: '2026-11-04T12:30:00.000Z',
+    program: 'd14535a471647c7246c9ff0d79097ebef3f914b9dce2bf6cee428893b2b5c98b',
+    signers_required: 1,
+    paused: { minting: false, redemption_requests: false, redemption_settlement: false },
     ausd: {
-      program: 'd14535a471647c7246c9ff0d79097ebef3f914b9dce2bf6cee428893b2b5c98b',
-      signers_required: 1,
-      paused: { minting: false, redemption_requests: false, redemption_settlement: false },
       supply_cap: 20_000_000,
       treasury_key_set: true,
-      routes: [1, 2].map((id) => ({
-        id,
-        min_redemption: 10,
-        redemption_fee: 0.1,
-        deposits_enabled: true,
-        redemptions_enabled: true,
-      })),
+      routes: [usdc(1, 'Ethereum'), usdc(2, 'Base'), usdc(19, 'Solana'), usdc(20, 'Arbitrum'), usdc(23, 'HyperEVM')],
     },
     abtc: {
-      program: '85b49cefeec08506ef9bf0a641abe5a0d85fe584a380eb66442a3f6fe1f8ca11',
-      deposit_fee_sats: 1000,
-      paused: { deposits: false, withdrawals: false },
-      treasury_credit_set_up: false,
+      supply_cap: 6.07084858,
+      treasury_key_set: true,
+      routes: [{ ...usdc(22, 'Bitcoin'), min_redemption: 0.00013, redemption_fee: 0.00001 }],
     },
   })
 })
 
 check('a bridge account that is not what it should be fails the read, and the gap is named', () => {
-  const [settings, asset, route1, route2, btc] = bridgeAccounts
-  const decode = (accounts: typeof bridgeAccounts) => () => decodeBridges(accounts, bridgeConfig, NOW)
-  // Another program's account, a missing account, another token's route, and a cut-short account.
-  assert.throws(decode([{ ...settings!, owner: 'someone-else' }, asset, route1, route2, btc, null]), /owned by/)
-  assert.throws(decode([settings, null, route1, route2, btc, null]), /not found/)
-  assert.throws(decode([settings, asset, route1, route1, btc, null]), /route id/)
-  assert.throws(decode([settings, asset, route1, route2, { ...btc!, data: btc!.data.subarray(0, 700) }, null]))
+  const { config: settings, ausd, abtc, routes } = bridgeAccounts
+  const decode = (change: Partial<BridgeAccounts>) => () => decodeBridges({ ...bridgeAccounts, ...change }, bridgeConfig, NOW)
+  // Another program's account, a missing one, the other token's, one cut short, and a token with no route.
+  assert.throws(decode({ config: { ...settings!, owner: 'someone-else' } }), /owned by/)
+  assert.throws(decode({ ausd: null }), /not found/)
+  assert.throws(decode({ abtc: ausd }), /asset mint/)
+  assert.throws(decode({ abtc: { ...abtc!, data: abtc!.data.subarray(0, 40) } }))
+  assert.throws(decode({ routes: routes.slice(0, 4) }), /no route/)
   assert.throws(() => decodeBridges(bridgeAccounts, config, NOW), /asset mint/)
 
-  // The pause bits and an absent treasury key read as such.
-  const paused = Buffer.from(settings!.data)
-  paused[261] = 0b101
-  const keyless = Buffer.from(asset!.data)
-  keyless[44] = 0
-  const changed = decodeBridges(
-    [{ ...settings!, data: paused }, { ...asset!, data: keyless }, route1, route2, btc, btc],
-    bridgeConfig,
-    NOW,
-  )
-  assert.deepEqual(changed.ausd.paused, { minting: true, redemption_requests: false, redemption_settlement: true })
+  // The pause bits, an absent treasury key, a closed route and one this build has no name for read as such.
+  const edited = (account: ChainAccount | null, at: number, byte: number): ChainAccount => {
+    const data = Buffer.from(account!.data)
+    data[at] = byte
+    return { ...account!, data }
+  }
+  const changed = decode({
+    config: edited(settings, 261, 0b101),
+    ausd: edited(ausd, 44, 0),
+    routes: [edited(routes[0], 88, 0), edited(routes[1], 2, 99), ...routes.slice(2)],
+  })()
+  assert.deepEqual(changed.paused, { minting: true, redemption_requests: false, redemption_settlement: true })
   assert.equal(changed.ausd.treasury_key_set, false)
-  assert.equal(changed.abtc.treasury_credit_set_up, true)
+  assert.equal(changed.abtc.treasury_key_set, true)
+  assert.equal(changed.ausd.routes[0].deposits_enabled, false)
+  const text = JSON.stringify(aboutAusd(changed))
+  assert.match(text, /Paused: minting; settling redemptions; deposits from Ethereum\./)
+  assert.match(text, /Ethereum, Solana, Arbitrum, HyperEVM, route 99\./)
 
   const unread = assemble(analytics, explorer, null, config, NOW, perpsFixture)
   assert.equal(unread.bridges, null)
@@ -356,16 +365,33 @@ check('a bridge account that is not what it should be fails the read, and the ga
   assert.deepEqual(assemble(analytics, explorer, null, { ...config, archRpcUrl: null }, NOW, perpsFixture).meta.degraded, [])
 })
 
-check('the About panels quote the bridges’ settings with their read time, or say they were not read', () => {
-  for (const about of [aboutAusd, aboutAbtc]) {
+check('the About panels quote the bridge’s settings with their read time, or say they were not read', () => {
+  for (const [symbol, about] of [['aUSD', aboutAusd], ['aBTC', aboutAbtc]] as const) {
     const read = about(current.bridges).filter((b) => typeof b !== 'string')
     assert.equal(read.length, 1)
-    assert.match(JSON.stringify(read), /settings, read from its accounts on Arch at \d\d:\d\d UTC on /)
+    assert.match(JSON.stringify(read), new RegExp(`settings for ${symbol}, read from its accounts on Arch at \\d\\d:\\d\\d UTC on `))
     const unread = about(null)
     assert.ok(unread.every((b) => typeof b === 'string'))
     assert.equal(unread.filter((b) => /settings were not read from the chain at the last refresh/.test(String(b))).length, 1)
     assert.equal(unread.length, about(current.bridges).length)
   }
+  assert.match(JSON.stringify(aboutAbtc(current.bridges)), /at least 0\.00013 aBTC, and each is charged 0\.00001 aBTC/)
+})
+
+check('a perps market with no class is named, so the classes add up to the total', () => {
+  assert.equal(unclassified(100, 60, 39.999), 0)
+  assert.equal(unclassified(100, 60, 30), 10)
+  assert.equal(marketsByClass({ markets_total: 5, crypto_markets: 3, tradfi_markets: 2 }), '3 crypto · 2 TradFi')
+  assert.equal(marketsByClass({ markets_total: 6, crypto_markets: 3, tradfi_markets: 2 }), '3 crypto · 2 TradFi · 1 unclassified')
+})
+
+check('the users definition says whether perps trades are counted', () => {
+  assert.ok(current.users)
+  assert.equal(current.users.perps_trades_through, null)
+  assert.match(liveDefinitions(current).protocolUsers.short, /only traded perps is not counted yet/)
+  const counted = { ...current, users: { ...current.users, perps_trades_through: '2026-12-28T12:00:00Z' } }
+  assert.doesNotMatch(liveDefinitions(counted).protocolUsers.short, /not counted/)
+  assert.match(liveDefinitions(counted).protocolUsers.long, /the perps engine’s own record of fills/)
 })
 
 check('e-mode pairs the vault shares with BTC debt at the higher weights', () => {
@@ -583,7 +609,6 @@ check('perps metrics: prices, OI, 24h volume, funding APR, spread, leverage, and
   assert.ok(p.on_chain)
   near(p.on_chain.total_balance_usd, 12_500, 'on-chain total_balance_usd')
   assert.equal(p.on_chain.settle_seq, 500)
-  assert.equal(p.on_chain.withdraw_delay_s, 86_400)
   assert.equal(p.on_chain.paused, false)
 })
 

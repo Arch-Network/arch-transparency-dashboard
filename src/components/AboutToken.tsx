@@ -45,7 +45,7 @@ export default function AboutToken({ id, title, subtitle, blocks, other, links }
         trigger={button}
         source={
           <SourceLine
-            from="The bridge program’s accounts and records on Arch, for the settings and the supply figures"
+            from="The bridge program’s accounts on Arch, for the settings"
             links={links}
             definition={definitions.bridgeSettings}
           />

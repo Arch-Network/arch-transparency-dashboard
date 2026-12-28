@@ -50,8 +50,8 @@ export default function SourceAges({ data, ago }: Props) {
             source: 'Arch RPC',
             state: data.bridges
               ? `Bridge settings read ${fmtTs(data.bridges.read_at)}`
-              : 'Did not answer: the bridges’ settings are left out',
-            detail: 'The aUSD and BTC bridge programs’ own accounts',
+              : 'Did not answer: the bridge’s settings are left out',
+            detail: 'The bridge program’s own accounts, for aUSD and aBTC',
           },
         ]
       : []),

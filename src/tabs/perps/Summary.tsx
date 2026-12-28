@@ -3,6 +3,7 @@ import HeadlineMetric from '../../components/HeadlineMetric'
 import { StatStrip } from '../../components/ui'
 import { fmtNum, fmtUsd } from '../../lib/format'
 import { perpsDefinitions } from '../../lib/perpsDefinitions'
+import { unclassified } from '../../lib/perpsMarketClass'
 
 /** Top four figures for Arch Perps: gross OI, 24h volume, on-chain collateral (or maker equity), and fees/insurance. */
 export default function Summary({ perps }: { perps: PerpsSnapshot }) {
@@ -15,6 +16,8 @@ export default function Summary({ perps }: { perps: PerpsSnapshot }) {
     sampleMarket && sampleMarket.taker_fee_bps > 0
       ? `${sampleMarket.taker_fee_bps} bps taker · ${sampleMarket.liquidation_fee_bps} bps liquidation fee`
       : `Collateral: ${perps.collateral_symbol}`
+
+  const otherVolume = unclassified(perps.volume_24h_usd ?? 0, perps.crypto_volume_24h_usd, perps.tradfi_volume_24h_usd)
 
   return (
     <StatStrip columns={4}>
@@ -41,6 +44,12 @@ export default function Summary({ perps }: { perps: PerpsSnapshot }) {
             <span className="num text-ink-2">
               Crypto <span className="font-medium text-ink">{fmtUsd(perps.crypto_volume_24h_usd)}</span> · TradFi{' '}
               <span className="font-medium text-ink">{fmtUsd(perps.tradfi_volume_24h_usd)}</span>
+              {otherVolume > 0 && (
+                <>
+                  {' '}
+                  · Unclassified <span className="font-medium text-ink">{fmtUsd(otherVolume)}</span>
+                </>
+              )}
             </span>
           ) : (
             <span className="text-ink-2">Engine still building 24-hour fill window</span>

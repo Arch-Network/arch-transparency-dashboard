@@ -33,11 +33,11 @@ export default function ArchUsd({ data }: { data: Snapshot }) {
             <AboutToken
               id="about-ausd"
               title="About aUSD"
-              subtitle="What aUSD is, where its supply came from, and who can create or pause it"
+              subtitle="What aUSD is, how it is issued, and who can create or pause it"
               blocks={aboutAusd(bridges)}
               other={{ label: 'About aBTC', page: 'risk', anchor: 'about-abtc' }}
               links={[
-                { label: 'aUSD bridge program', href: bridges && explorerLink(meta, 'programs', bridges.ausd.program) },
+                { label: 'Arch bridge program', href: bridges && explorerLink(meta, 'programs', bridges.program) },
                 { label: 'aUSD token', href: tokens && explorerLink(meta, 'tokens', tokens.ausd_mint) },
               ]}
             />

@@ -27,7 +27,7 @@ with `VITE_FEATURE_ARCHUSD=false` to hide it.
 | Arch Prime Analytics API | Protocol figures: TVL, volume, fees, interest, markets, the loan book, pools, vaults |
 | Arch Perps Engine API | Perpetuals figures: open interest, 24 h and daily volume, funding rates & history, maker backing, insurance fund, fees, and live market quotes |
 | Arch Explorer API | Chain activity, token supply and holders, aUSD transfers |
-| Arch RPC | The aUSD/BTC bridge settings and the on-chain perps `Exchange` account (vault collateral, settlement seq, escape-hatch delay, pause state) |
+| Arch RPC | The bridge program's settings for aUSD and aBTC, and the on-chain perps `Exchange` account (vault collateral, settlement seq, pause state) |
 
 The page shows how old each source's data is, links each panel to the place its
 figures can be read first-hand, and offers the daily series as CSV.
@@ -50,7 +50,7 @@ The browser reads one document, `/api/snapshot`, and nothing else.
 
 The analytics API admits few queries at once and is shared with the Arch Prime
 apps, so the function limits itself to two at a time (`server/http.ts`). The
-bridge settings are one batched request (`server/archRpc.ts`).
+bridge settings are two requests, its accounts and its routes (`server/archRpc.ts`).
 
 The function runs against either state of the analytics API: where an older
 build does not serve a figure, the snapshot carries null or the method used,

@@ -29,7 +29,7 @@ export default function Summary({ data }: { data: Snapshot }) {
             label: users.method === 'protocol' ? 'Total Users' : 'Program Users',
             value: fmtNum(users.summary.total_users),
             sub: `${fmtNum(users.summary.dau)} DAU · ${fmtNum(users.summary.mau)} MAU`,
-            definition: definitions.protocolUsers,
+            definition: live.protocolUsers,
             href: href('overview', 'users'),
           },
           ...(users.summary.funded_wallets !== null

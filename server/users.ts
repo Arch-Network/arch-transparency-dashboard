@@ -19,6 +19,7 @@ export function buildUsers(
     return {
       method: 'protocol',
       as_of: rawUsers.as_of || now.toISOString(),
+      perps_trades_through: rawUsers.perps_trades_through ?? null,
       summary: {
         total_users: s.total_users,
         dau: s.dau,
@@ -85,6 +86,7 @@ export function buildUsers(
   return {
     method: 'programs_fallback',
     as_of: rawPrograms.as_of || now.toISOString(),
+    perps_trades_through: null,
     summary: {
       total_users: totalUsers,
       dau,

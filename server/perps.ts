@@ -16,8 +16,8 @@ import { dailyVolumeReader, type DailyVolume } from './perpsVolume.js'
 //      market's maker curve, `/v2/maker-quotes/{market}`, for its quoted depth,
 //      and each market's daily candles, `/v2/candles`, for its daily volume).
 //   2. The on-chain `Exchange` account (`PXEXCHNG`, 168 bytes) read through
-//      Arch RPC, giving verified on-chain vault collateral, settlement seq,
-//      escape-hatch withdrawal delay, and pause state.
+//      Arch RPC, giving verified on-chain vault collateral, settlement seq
+//      and pause state.
 //
 // All unit conversions match `packages/sdk/src/perps/math.ts` and
 // `perps/crates/engine/src/view.rs` in `Arch-Network/arch-prime`.
@@ -244,7 +244,7 @@ export function decodePerpsExchange(
   //   104..136 collateral_mint (Pubkey)
   //   136..144 settle_seq (u64 LE)
   //   144..152 total_balance (u64 LE)
-  //   152..160 withdraw_delay_s (i64 LE)
+  //   152..160 the delay of the owner's exit, retired: no instruction reads it
   //   160      paused (u8)
   const mint = account.data.subarray(104, 136).toString('hex')
   if (mint !== expectedMint) {
@@ -252,14 +252,12 @@ export function decodePerpsExchange(
   }
   const settle_seq = Number(account.data.readBigUInt64LE(136))
   const totalBalanceAtoms = Number(account.data.readBigUInt64LE(144))
-  const withdraw_delay_s = Number(account.data.readBigInt64LE(152))
   const paused = account.data.readUInt8(160) !== 0
   const unit = 10 ** collateralDecimals
   return {
     read_at: now.toISOString(),
     total_balance_usd: totalBalanceAtoms / unit,
     settle_seq,
-    withdraw_delay_s,
     paused,
   }
 }

@@ -15,7 +15,6 @@ export function makeExchangeAccount(opts?: {
   mint?: string
   settleSeq?: bigint
   totalBalanceAtoms?: bigint
-  withdrawDelayS?: bigint
   paused?: boolean
 }): ChainAccount {
   const buf = Buffer.alloc(EXCHANGE_ACCOUNT_LEN)
@@ -23,7 +22,6 @@ export function makeExchangeAccount(opts?: {
   Buffer.from(opts?.mint ?? PERPS_MINT, 'hex').copy(buf, 104)
   buf.writeBigUInt64LE(opts?.settleSeq ?? 500n, 136)
   buf.writeBigUInt64LE(opts?.totalBalanceAtoms ?? 12_500_000_000n, 144) // $12,500
-  buf.writeBigInt64LE(opts?.withdrawDelayS ?? 86_400n, 152) // 24 h
   buf.writeUInt8(opts?.paused ? 1 : 0, 160)
   return {
     owner: opts?.owner ?? PERPS_PROGRAM,
