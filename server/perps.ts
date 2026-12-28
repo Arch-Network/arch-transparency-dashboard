@@ -31,6 +31,8 @@ export interface RawPerpsInfo {
   network: string
   rpc_url: string
   collateral_decimals: number
+  /** Coins besides `mint` that count as margin, with the most that counts per account; absent on older engines. */
+  collateral?: { mint: string; decimals: number; max_balance: string }[]
 }
 
 export interface RawPerpsStats {
@@ -442,6 +444,11 @@ export function buildPerps(
     collateral_mint: info.mint,
     collateral_symbol: symbolOf(info.mint),
     collateral_decimals: info.collateral_decimals,
+    other_collateral: (info.collateral ?? []).map((c) => ({
+      mint: c.mint,
+      symbol: symbolOf(c.mint),
+      max_per_account: Number(c.max_balance) / 10 ** c.decimals,
+    })),
     operator: info.operator,
     maker: info.maker,
     build_sha: health?.build_sha ?? null,

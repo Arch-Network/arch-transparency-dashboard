@@ -4,7 +4,7 @@ import HeadlineMetric from '../../components/HeadlineMetric'
 import Panel from '../../components/Panel'
 import SourceLine from '../../components/SourceLine'
 import { Badge, KeyValueList, ProgressBar, type Tone } from '../../components/ui'
-import { fmtNum, fmtPct, fmtTs, fmtUsd } from '../../lib/format'
+import { fmtNum, fmtPct, fmtToken, fmtTs, fmtUsd } from '../../lib/format'
 import { explorerLink, perpsLinks } from '../../lib/links'
 import { perpsDefinitions } from '../../lib/perpsDefinitions'
 import { marketsByClass } from '../../lib/perpsMarketClass'
@@ -161,10 +161,22 @@ export default function ExchangeHealth({ perps, meta }: { perps: PerpsSnapshot; 
                 : 'On-chain Exchange account unread',
             },
             {
-              label: 'Collateral token',
+              label: 'Settlement token',
               value: perps.collateral_symbol,
               sub: `${perps.collateral_decimals} decimals · valued at $1`,
             },
+            // A snapshot from before this field, still cached, has none.
+            ...((perps.other_collateral ?? []).length > 0
+              ? [
+                  {
+                    label: 'Also accepted as margin',
+                    value: perps.other_collateral.map((c) => c.symbol).join(', '),
+                    sub: perps.other_collateral
+                      .map((c) => `Up to ${fmtToken(c.max_per_account, c.symbol)} counts per account`)
+                      .join(' · '),
+                  },
+                ]
+              : []),
             {
               label: 'Engine build',
               value: perps.build_sha ? <span className="mono">{perps.build_sha.slice(0, 7)}</span> : '—',

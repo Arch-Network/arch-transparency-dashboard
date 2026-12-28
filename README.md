@@ -9,9 +9,9 @@ invented or assumed without saying so.
 
 | Page | Address | Contents |
 |---|---|---|
-| Overview | `#overview` | TVL and its parts, volume, swap fees, lender interest, each product, chain activity, and where to check every figure |
-| Markets | `#markets` | Arch Lend markets with rates and rate models, swap pools, vaults |
+| Overview | `#overview` | TVL and its parts, perps and spot volume, perps open interest, trading fees, each product, users, lending, chain activity, Theya's Bitcoin, and where to check every figure |
 | Perps | `#perps` | Perpetual futures: open interest, 24 h and daily volume, funding rates, maker equity & margin backing, on-chain exchange vault collateral, and every live market |
+| Markets | `#markets` | Arch Lend markets with rates and rate models, swap pools, vaults |
 | Risk | `#risk` | Debt, loan health, a BTC price stress test, borrower concentration, liquidity by market, risk parameters, the record to date, and what aBTC is |
 | ArchUSD | `#archusd` | aUSD supply, what aUSD is and who can create it, how it is valued, transfers, its lending market |
 | Methodology | `#methodology` | The definition of every figure |

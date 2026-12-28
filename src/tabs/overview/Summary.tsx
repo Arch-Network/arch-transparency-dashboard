@@ -5,19 +5,19 @@ import { definitions, liveDefinitions } from '../../lib/definitions'
 import { fmtNum, fmtPct, fmtToken, fmtUsd } from '../../lib/format'
 import { perpsDefinitions } from '../../lib/perpsDefinitions'
 import { usePageHref } from '../../lib/range'
-import { theyaDefinitions } from '../../lib/theyaDefinitions'
+import { tradingVolume } from '../../lib/volume'
 
 /**
- * 9031wyb82-inspired Overview lead:
- * 1) Four crisp bordered KPI cards (TVL + sparkline, Cumulative Volume, Swap Fees, Lender Interest)
- * 2) Dense single-row horizontal MetricsBar surfacing Theya BTC, Perps, Lending & Chain stats.
+ * Overview lead: four KPI cards (TVL, volume on every venue, perps open interest, trading fees),
+ * then a strip of supporting figures. While the perps engine is unread the cards say they are spot
+ * alone, and lender interest takes the open interest card's place.
  */
 export default function Summary({ data }: { data: Snapshot }) {
-  const { overview, series, lend, chain, tokens, perps, theya, users } = data
+  const { overview, series, lend, chain, tokens, perps, users } = data
   const live = liveDefinitions(data)
   const href = usePageHref()
   const book = lend.loan_book
-  const withPropAmm = overview.propamm_volume_cum_usd !== null
+  const volume = tradingVolume(data)
   const credited = overview.lender_interest_method === 'credited'
   const tvlTotals = series.tvl_daily.map((r) => r.swap_usd + r.lend_usd + r.vault_usd + (r.perps_usd ?? 0))
   const busiest = [...lend.markets].sort((a, b) => (b.borrowed_usd ?? 0) - (a.borrowed_usd ?? 0))[0]
@@ -48,36 +48,13 @@ export default function Summary({ data }: { data: Snapshot }) {
             : []),
         ]
       : []),
-    ...(theya?.user_stats
-      ? [
-          {
-            label: 'Theya Funded Vaults',
-            value: fmtNum(theya.user_stats.funded_vaults),
-            sub: `${fmtNum(theya.user_stats.total_users)} users · ${fmtNum(theya.user_stats.active_users_24h)} DAU`,
-            definition: theyaDefinitions.theyaUsers,
-            href: href('overview', 'users'),
-          },
-        ]
-      : []),
-    ...(theya && theya.btc !== null
-      ? [
-          {
-            label: 'Theya Tracked BTC',
-            value: `${theya.btc.toLocaleString('en-US', { maximumFractionDigits: 2 })} BTC`,
-            sub: theya.usd !== null ? fmtUsd(theya.usd) : undefined,
-            definition: theyaDefinitions.theyaHoldings,
-            href: href('overview', 'theya'),
-          },
-        ]
-      : []),
     ...(perps
       ? [
           {
-            label: 'Perps 24h Volume',
-            value: perps.volume_24h_usd !== null ? fmtUsd(perps.volume_24h_usd) : '—',
-            sub: `OI ${fmtUsd(perps.gross_open_interest_usd)}`,
-            definition: perpsDefinitions.volume,
-            href: href('perps'),
+            label: 'Lender Interest',
+            value: fmtUsd(overview.lender_interest_cum_usd),
+            sub: `${fmtUsd(overview.lender_interest_7d_usd)} in 7d${credited ? '' : ', est.'}`,
+            definition: live.lenderInterest,
           },
         ]
       : []),
@@ -134,32 +111,59 @@ export default function Summary({ data }: { data: Snapshot }) {
           }
         />
         <HeadlineMetric
-          label={withPropAmm ? 'Trading Volume (cumulative)' : 'Swap Volume (cumulative)'}
-          value={fmtUsd(overview.volume_cum_usd)}
+          label={volume.perps_cum_usd !== null ? 'Trading Volume (all-time)' : 'Spot Volume (all-time)'}
+          value={fmtUsd(volume.cum_usd)}
           definition={live.volume}
           note={
             <>
-              <span className="block">{fmtUsd(overview.volume_24h_usd)} in the last 24h</span>
-              {overview.propamm_volume_cum_usd !== null && (
-                <span className="block">
-                  Pools {fmtUsd(overview.pool_volume_cum_usd)} · PropAMM {fmtUsd(overview.propamm_volume_cum_usd)}
-                </span>
-              )}
+              <span className="block">
+                {volume.last_24h_usd !== null
+                  ? `${fmtUsd(volume.last_24h_usd)} in the last 24h`
+                  : `${fmtUsd(overview.volume_24h_usd)} spot in the last 24h`}
+              </span>
+              <span className="block">
+                {volume.perps_cum_usd !== null
+                  ? `Perps ${fmtUsd(volume.perps_cum_usd)}${volume.perps_whole ? '' : ' (days counted)'} · Spot ${fmtUsd(volume.spot_cum_usd)}`
+                  : 'Perps volume not included'}
+              </span>
             </>
           }
         />
+        {perps && (
+          <HeadlineMetric
+            label="Perps Open Interest"
+            value={fmtUsd(perps.gross_open_interest_usd)}
+            definition={perpsDefinitions.openInterest}
+            note={
+              <>
+                <span className="block">
+                  Long {fmtUsd(perps.long_open_interest_usd)} · Short {fmtUsd(perps.short_open_interest_usd)}
+                </span>
+                <a className="link" href={href('perps')}>
+                  {fmtNum(perps.markets_with_oi)} of {fmtNum(perps.markets_total)} markets with positions
+                </a>
+              </>
+            }
+          />
+        )}
         <HeadlineMetric
-          label="Swap Fees (cumulative)"
-          value={fmtUsd(overview.swap_fees_cum_usd)}
-          definition={definitions.swapFees}
-          note={`${fmtUsd(overview.swap_fees_24h_usd)} in the last 24h`}
+          label={perps ? 'Trading Fees (all-time)' : 'Swap Fees (all-time)'}
+          value={fmtUsd(overview.swap_fees_cum_usd + (perps?.fees_collected_usd ?? 0))}
+          definition={perps ? definitions.tradingFees : definitions.swapFees}
+          note={
+            perps
+              ? `Perps ${fmtUsd(perps.fees_collected_usd)} · Swap pools ${fmtUsd(overview.swap_fees_cum_usd)}`
+              : `${fmtUsd(overview.swap_fees_24h_usd)} in the last 24h · perps fees not included`
+          }
         />
-        <HeadlineMetric
-          label="Interest Earned by Lenders"
-          value={fmtUsd(overview.lender_interest_cum_usd)}
-          definition={live.lenderInterest}
-          note={`${fmtUsd(overview.lender_interest_7d_usd)} ${credited ? 'credited in the last 7 days' : 'in the last 7 days, estimated'}`}
-        />
+        {!perps && (
+          <HeadlineMetric
+            label="Interest Earned by Lenders"
+            value={fmtUsd(overview.lender_interest_cum_usd)}
+            definition={live.lenderInterest}
+            note={`${fmtUsd(overview.lender_interest_7d_usd)} ${credited ? 'credited in the last 7 days' : 'in the last 7 days, estimated'}`}
+          />
+        )}
       </StatStrip>
 
       <MetricsBar items={stripItems} />

@@ -1,4 +1,5 @@
 import type { ChainAccount } from '../../server/archRpc.js'
+import { ABTC_MINT } from './bridgeAccounts.js'
 import { EXCHANGE_ACCOUNT_LEN, type PerpsData } from '../../server/perps.js'
 
 // Fixed synthetic perps payloads with round numbers so every derived metric
@@ -39,6 +40,7 @@ export const perpsFixture: PerpsData = {
     network: 'mainnet',
     rpc_url: 'https://rpc.example',
     collateral_decimals: 6,
+    collateral: [{ mint: ABTC_MINT, decimals: 8, max_balance: '10000000' }], // 0.1 aBTC
   },
   stats: {
     // BTC-PERP: (4000 + 1000) * 60000 = 300,000,000 atoms ($300)

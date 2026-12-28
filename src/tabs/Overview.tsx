@@ -12,40 +12,31 @@ import UsersAndWallets from './overview/UsersAndWallets'
 import Verification from './overview/Verification'
 
 /**
- * Overview — 9031wyb82's scannable, visual-first data hierarchy elevated with
- * Arch Prime's design system, seamlessly integrating Arch Perps and Theya BTC holdings:
- * 1) Hero 4-card KPI strip + compact secondary MetricsBar
- * 2) 2-col Charts: TVL Over Time | Daily Volume (with cumulative overlay)
- * 3) Users & Funded Wallets (DAU/WAU/MAU, funded wallets by product, Theya users/vaults)
- * 4) 2-col Charts: Daily Swap Fees | Interest Earned by Lenders
- * 5) 2-col Breakdown: Supplied & Borrowed by Asset | Available Liquidity
- * 6) 2-col Ecosystem: Theya Bitcoin Holdings | Products & Venues (incl. Perps)
- * 7) Compact Risk Snapshot, Live Chain Activity (when Explorer answers), Verification & CSVs
+ * Overview, in the order a reader needs it:
+ * 1) Four KPI cards (perps included) and a strip of supporting figures
+ * 2) TVL over time | daily volume on every venue
+ * 3) One row per product, perps first
+ * 4) Users & funded wallets
+ * 5) Swap fees | lender interest, then lending by asset | available liquidity, and lending risk
+ * 6) The Arch chain, then Theya's Bitcoin, which is not part of TVL
+ * 7) Where to check every figure
  */
 export default function Overview({ data }: { data: Snapshot }) {
-  const showTheya = Boolean(data.theya || data.meta.degraded.includes('theya'))
-
   return (
     <div className="space-y-4">
       <PageHeader
         title="Overview"
-        subtitle="Value locked, trading, lending and perpetuals on Arch Prime, read from the chain."
+        subtitle="Value locked, perpetuals, spot trading and lending on Arch Prime, read from the chain and the perps engine."
       />
       <Summary data={data} />
       <Capital data={data} />
+      <Products data={data} />
       <UsersAndWallets data={data} />
       <Activity data={data} />
       <MarketBreakdown data={data} />
-      {showTheya ? (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <TheyaHoldings data={data} />
-          <Products data={data} compact />
-        </div>
-      ) : (
-        <Products data={data} />
-      )}
       <RiskSnapshot data={data} />
       <Network data={data} />
+      <TheyaHoldings data={data} />
       <Verification data={data} />
     </div>
   )

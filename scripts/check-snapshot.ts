@@ -13,6 +13,7 @@ import { parseTheya } from '../server/theya.js'
 import type { Snapshot } from '../src/data/snapshot.js'
 import { aboutAbtc, aboutAusd } from '../src/lib/aboutTokens.js'
 import { liveDefinitions } from '../src/lib/definitions.js'
+import { tradingVolume, venueDays } from '../src/lib/volume.js'
 import { afterWithdrawal } from '../src/lib/withdrawal.js'
 import { ABTC_MINT, AUSD_MINT, bridgeAccounts } from './fixtures/bridgeAccounts.js'
 import { olderAnalytics } from './fixtures/olderBuild.js'
@@ -847,6 +848,56 @@ check('perps daily volume in the snapshot is in USD by UTC day', () => {
     { date: '2026-11-03', volume_usd: null },
     { date: '2026-11-04', volume_usd: 12.5 },
   ])
+})
+
+check('trading volume adds perps to spot, by day and in total', () => {
+  const v = tradingVolume(current)
+  // Spot 675 to date and 540 in 24 hours; perps 30,000 + 12.50 and 25,000. Nov 3's perps count is not whole.
+  near(v.spot_cum_usd, 675, 'spot_cum_usd')
+  near(v.perps_cum_usd, 30_012.5, 'perps_cum_usd')
+  near(v.cum_usd, 30_687.5, 'cum_usd')
+  near(v.last_24h_usd, 25_540, 'last_24h_usd')
+  assert.equal(v.perps_whole, false)
+  const perpsOn = (date: string) => v.days.find((d) => d.date === date)?.perps_usd
+  assert.equal(perpsOn('2026-11-02'), 30_000)
+  assert.equal(perpsOn('2026-11-03'), null)
+  assert.equal(perpsOn('2026-11-04'), 12.5)
+  assert.ok(v.days.filter((d) => d.date < '2026-11-02').every((d) => d.perps_usd === 0))
+
+  const total = (venue: 'all' | 'perps' | 'spot') => venueDays(v.days, venue).at(-1)?.cumulative_usd ?? null
+  near(total('all'), v.cum_usd, 'all venues, running total')
+  near(total('perps'), 30_012.5, 'perps, running total')
+  near(total('spot'), 675, 'spot, running total')
+  assert.match(liveDefinitions(current).volume.short, /full notional value/)
+})
+
+check('trading volume is spot alone, and says so, while perps are unread', () => {
+  const noDays = { ...current, perps: current.perps && { ...current.perps, volume_daily: null } }
+  for (const s of [noDays, { ...current, perps: null }]) {
+    const v = tradingVolume(s)
+    assert.equal(v.perps_cum_usd, null)
+    near(v.cum_usd, 675, 'cum_usd')
+    near(v.last_24h_usd, 540, 'last_24h_usd')
+    assert.match(liveDefinitions(s).volume.short, /Perps volume is not included/)
+  }
+  const no24h = { ...current, perps: current.perps && { ...current.perps, volume_24h_usd: null } }
+  assert.equal(tradingVolume(no24h).last_24h_usd, null)
+})
+
+check('trading volume keeps a day only one source has reached', () => {
+  const ahead = { ...current, series: { ...current.series, volume_daily: current.series.volume_daily.slice(0, -1) } }
+  const last = tradingVolume(ahead).days.at(-1)
+  assert.deepEqual([last?.date, last?.pool_usd, last?.perps_usd], ['2026-11-04', 0, 12.5])
+})
+
+check('perps names the other coins that count as margin', () => {
+  assert.deepEqual(
+    current.perps?.other_collateral.map((c) => [c.mint, c.max_per_account]),
+    [[ABTC_MINT, 0.1]],
+  )
+  const { collateral: _, ...info } = perpsFixture.info
+  const before = assemble(analytics, explorer, bridges, config, NOW, { ...perpsFixture, info })
+  assert.deepEqual(before.perps?.other_collateral, [])
 })
 
 let failed = 0

@@ -15,10 +15,10 @@ const MAX_ASSETS = 8
 /**
  * Row 3 of Overview's 2-column grid (9031wyb82's iconic bottom visual row):
  * Left: Supplied & Borrowed by Asset (horizontal bar chart)
- * Right: Available Liquidity (clean horizontal bar meters across Lend, Swap, and Perps vault)
+ * Right: Available Liquidity (clean horizontal bar meters across Lend and Swap)
  */
 export default function MarketBreakdown({ data }: { data: Snapshot }) {
-  const { lend, pools, perps, meta } = data
+  const { lend, pools, meta } = data
   const api = analyticsLinks(meta)
   const href = usePageHref()
 
@@ -41,15 +41,6 @@ export default function MarketBreakdown({ data }: { data: Snapshot }) {
       .filter((p) => p.tvl_usd >= 1)
       .slice(0, 4)
       .map((p) => ({ label: `${p.pair} pool`, value: p.tvl_usd })),
-    ...(perps?.on_chain && perps.on_chain.total_balance_usd > 0
-      ? [
-          {
-            label: 'Arch Perps Vault',
-            value: perps.on_chain.total_balance_usd,
-            color: productColors.perps,
-          },
-        ]
-      : []),
   ]
   const liqMax = Math.max(...liquidityRows.map((r) => r.value), 1)
   const barChartHeight = Math.max(220, assetRows.length * 42)
@@ -96,7 +87,7 @@ export default function MarketBreakdown({ data }: { data: Snapshot }) {
       <Panel
         id="available-liquidity"
         title="Available Liquidity"
-        subtitle="Unborrowed Arch Lend deposits, Swap pool reserves, and on-chain Perps vault collateral."
+        subtitle="Unborrowed Arch Lend deposits and Swap pool reserves. Perps collateral backs positions, so it is not here."
         definition={definitions.availableLiquidity}
         source={
           <SourceLine

@@ -14,8 +14,8 @@ import { useSnapshot } from './lib/useSnapshot'
 
 const pages: NavPage[] = [
   { id: 'overview', label: 'Overview' },
-  { id: 'markets', label: 'Markets' },
   { id: 'perps', label: 'Perps' },
+  { id: 'markets', label: 'Markets' },
   { id: 'risk', label: 'Risk' },
   ...(ARCHUSD_ENABLED ? [{ id: 'archusd' as const, label: 'ArchUSD' }] : []),
 ]

@@ -26,7 +26,7 @@ export function assemble(
 ): Snapshot {
   const symbolOf: SymbolOf = (mint) => e?.tokens[mint]?.symbol || `${mint.slice(0, 4)}…${mint.slice(-4)}`
   const perpsSymbolOf: SymbolOf = (mint) =>
-    e?.tokens[mint]?.symbol || (mint === cfg.ausdMint ? 'aUSD' : `${mint.slice(0, 4)}…${mint.slice(-4)}`)
+    e?.tokens[mint]?.symbol || (mint === cfg.ausdMint ? 'aUSD' : mint === cfg.abtcMint ? 'aBTC' : `${mint.slice(0, 4)}…${mint.slice(-4)}`)
   const today = dayOf(now.toISOString())
   const lend = buildLend(a, symbolOf, today, cfg)
   const axis = dayAxis(firstDay(a) ?? today, today)

@@ -126,7 +126,7 @@ function CompositionBars({ theya }: { theya: TheyaData }) {
         </div>
       )}
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 pt-1 text-[12px] sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 pt-1 text-[12px] sm:grid-cols-4">
         {theya.composition.map((part) => {
           const share = part.usd !== null ? part.usd / total : null
           const restShare =
@@ -166,8 +166,8 @@ function CompositionBars({ theya }: { theya: TheyaData }) {
   )
 }
 
-/** Confirmed Bitcoin held across the tracked Theya wallet roster, styled compactly
- * to sit cleanly beside Products & Venues in the 2-column Overview grid. */
+/** Confirmed Bitcoin held across the tracked Theya wallet roster, reported
+ * apart from everything in TVL. */
 export default function TheyaHoldings({ data }: { data: Snapshot }) {
   const { theya, meta } = data
   const degraded = meta.degraded.includes('theya')
@@ -281,7 +281,7 @@ export default function TheyaHoldings({ data }: { data: Snapshot }) {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-x-5 gap-y-4">
+      <div className="grid grid-cols-2 gap-x-5 gap-y-4 lg:grid-cols-4">
         <HeadlineMetric
           size="figure"
           label="Confirmed Theya BTC"
