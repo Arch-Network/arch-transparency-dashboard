@@ -61,19 +61,19 @@ check('meta names the build, the slowest decoder and the explorer’s last block
   assert.equal(current.meta.explorer_url, 'https://explorer.example')
 })
 
-check('TVL is the three components at their latest reading, each asset once', () => {
+check('TVL is the four components at their latest reading, each asset once', () => {
   const { overview, series } = current
-  near(overview.tvl_usd, 3000 + 20600 + 15000, 'tvl_usd')
+  near(overview.tvl_usd, 3000 + 20600 + 15000 + 6000, 'tvl_usd')
   assert.equal(overview.tvl_method, 'protocol')
-  // 38,600 now against 35,000 at the same hour a day earlier.
-  near(overview.tvl_change_24h_pct, (3600 / 35000) * 100, 'tvl_change_24h_pct')
+  // 44,600 now against 40,000 at the same hour a day earlier.
+  near(overview.tvl_change_24h_pct, (4600 / 40000) * 100, 'tvl_change_24h_pct')
   assert.deepEqual(
-    series.tvl_daily.map((r) => [r.date, r.swap_usd, r.lend_usd, r.vault_usd]),
+    series.tvl_daily.map((r) => [r.date, r.swap_usd, r.lend_usd, r.vault_usd, r.perps_usd]),
     [
-      ['2026-11-01', 1000, 10000, 5000],
-      ['2026-11-02', 1000, 10000, 5000],
-      ['2026-11-03', 2000, 18000, 12000],
-      ['2026-11-04', 3000, 20600, 15000],
+      ['2026-11-01', 1000, 10000, 5000, 0],
+      ['2026-11-02', 1000, 10000, 5000, 0],
+      ['2026-11-03', 2000, 18000, 12000, 4000],
+      ['2026-11-04', 3000, 20600, 15000, 6000],
     ],
   )
   // ETH has no reference price: its 2 units are left out, and named at the oracle's $2,000.
@@ -82,7 +82,7 @@ check('TVL is the three components at their latest reading, each asset once', ()
 
 check('TVL change over 24 hours is given in dollars and for each product', () => {
   const { overview } = current
-  near(overview.tvl_change_24h_usd, 3600, 'tvl_change_24h_usd')
+  near(overview.tvl_change_24h_usd, 4600, 'tvl_change_24h_usd')
   assert.deepEqual(
     overview.tvl_components.map((c) => [c.id, c.usd]),
     [
@@ -91,11 +91,15 @@ check('TVL change over 24 hours is given in dollars and for each product', () =>
       ['swap', 3000],
     ],
   )
-  // A day earlier: lending 19,000, vaults 13,500, pools 2,500.
+  // Apart from the others: a page loaded before perps counted crashes on a component it does not know.
+  assert.equal(overview.tvl_perps?.usd, 6000)
+  // A day earlier: lending 19,000, vaults 13,500, pools 2,500, perps 5,000.
   const [lend, vault, swap] = overview.tvl_components
   near(lend.change_24h_pct, (1600 / 19000) * 100, 'lend change')
   near(vault.change_24h_pct, (1500 / 13500) * 100, 'vault change')
   near(swap.change_24h_pct, 20, 'swap change')
+  near(overview.tvl_perps?.change_24h_pct ?? null, 20, 'perps change')
+  assert.match(liveDefinitions(current).tvl.long, /collateral in Arch Perps\. Each asset is counted once/)
 })
 
 check('volume adds pool swaps and PropAMM fills, by day and over the last 24 hours', () => {
@@ -485,7 +489,7 @@ check('without the explorer the snapshot is served, with the gap named', () => {
   assert.equal(degraded.chain, null)
   assert.equal(degraded.tokens, null)
   assert.equal(degraded.series.tx_daily, null)
-  near(degraded.overview.tvl_usd, 38600, 'tvl_usd without the explorer')
+  near(degraded.overview.tvl_usd, 44600, 'tvl_usd without the explorer')
   // No token list to name a mint from: the market shows its abbreviated mint.
   assert.equal(marketOf(degraded, USD_BANK).symbol, 'usd-…mint')
 })
@@ -507,6 +511,10 @@ check('older build: lending TVL is rebuilt without the vault-share bank', () => 
     ],
   )
   near(overview.tvl_usd, 42600, 'tvl_usd')
+  // This build serves no perps collateral: no component, no zero, and the page says so.
+  assert.ok(series.tvl_daily.every((r) => r.perps_usd === null))
+  assert.equal(overview.tvl_perps, null)
+  assert.match(liveDefinitions(older).tvl.long, /Collateral in Arch Perps is not included/)
   // Hourly totals less the share bank: 28,500 now against 26,000 a day earlier.
   near(overview.tvl_change_24h_pct, (2500 / 26000) * 100, 'tvl_change_24h_pct')
   near(overview.tvl_change_24h_usd, 2500, 'tvl_change_24h_usd')

@@ -193,7 +193,7 @@ export function emodeDefinition(pairings: EmodePairing[] | null, listed = false)
 /** Why the market maker's inventory is not locked value. The figure is a
  * dated reading: this page does not fetch the inventory. */
 const PROPAMM_INVENTORY =
-  'The PropAMM market maker’s inventory is not included, for two reasons. It is the maker’s own working inventory, not capital deposited by users. And the maker can hold primeBTC and primeUSD shares, so counting its inventory could count those vault assets twice. It was about $2,325 at 17:51 UTC on 28 December 2026, as Arch Prime Analytics last sampled it. Collateral in Arch Perps is not included either; the Perps page shows it.'
+  'The PropAMM market maker’s inventory is not included, for two reasons. It is the maker’s own working inventory, not capital deposited by users. And the maker can hold primeBTC and primeUSD shares, so counting its inventory could count those vault assets twice. It was about $2,325 at 17:51 UTC on 28 December 2026, as Arch Prime Analytics last sampled it.'
 
 /** The analytics `data_revision` from which a trade in an hour that has ended
  * is valued at that hour's closing price, and stays there. */
@@ -237,6 +237,7 @@ export function liveDefinitions({ meta, overview, lend, users }: Snapshot) {
     .sort()
   const products = alsoCoinbase.flatMap((symbol) => COINBASE_PRODUCT[symbol] ?? [])
   const withPropAmm = overview.propamm_volume_cum_usd !== null
+  const withPerps = overview.tvl_perps != null
   const credited = overview.lender_interest_method === 'credited'
   const closedHoursAtClose = meta.data_revision >= CLOSED_HOURS_AT_CLOSE_REVISION
   const borrowPrice = closedHoursAtClose
@@ -248,10 +249,13 @@ export function liveDefinitions({ meta, overview, lend, users }: Snapshot) {
       id: 'tvl',
       term: 'Total value locked (TVL)',
       short:
-        'Swap pool reserves, un-borrowed Arch Lend liquidity and vault assets, each asset counted once. Excludes the PropAMM market maker’s own inventory, which is not user deposits' +
+        `Swap pool reserves, un-borrowed Arch Lend liquidity${withPerps ? ', vault assets and collateral in Arch Perps' : ' and vault assets'}, each asset counted once. Excludes the PropAMM market maker’s own inventory` +
         (overview.tvl_method === 'protocol' ? ', and tokens with no reference price.' : '.'),
       long:
-        'USD value of assets held in Arch Prime: Swap pool reserves, liquidity available to borrow in Arch Lend, and assets held by vaults. Each asset is counted once: borrowed funds are not counted, and vault shares supplied to Arch Lend count in the vault’s assets only. ' +
+        'USD value of assets held in Arch Prime: Swap pool reserves, liquidity available to borrow in Arch Lend, ' +
+        (withPerps
+          ? 'assets held by vaults, and collateral in Arch Perps. Each asset is counted once: borrowed funds are not counted, and vault shares supplied to Arch Lend or held in Arch Perps count in the vault’s assets only. Perps collateral is everything the exchange’s vaults hold: traders’ deposits, the collateral its market maker posts, collected fees and the insurance fund. If something held there has no price for a time, the last full reading stands. '
+          : 'and assets held by vaults. Each asset is counted once: borrowed funds are not counted, and vault shares supplied to Arch Lend count in the vault’s assets only. Collateral in Arch Perps is not included; the Perps page shows it. ') +
         (overview.tvl_method === 'protocol'
           ? 'Each day on the chart is that day’s closing balances; the last point is now, on a day still open. Not included: deposits of a token Arch Prime Analytics has no reference price for' +
             (leftOut.length > 0

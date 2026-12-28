@@ -69,7 +69,7 @@ export default function Summary({ perps }: { perps: PerpsSnapshot }) {
           }
           note={
             `${otherCollateral !== null ? `${fmtUsd(otherCollateral)} trader & reserve balances · ` : ''}` +
-            `${fmtNum(perps.accounts)} accounts · Separate from protocol TVL`
+            `${fmtNum(perps.accounts)} accounts`
           }
         />
       ) : (

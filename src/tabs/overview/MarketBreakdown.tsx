@@ -32,7 +32,7 @@ export default function MarketBreakdown({ data }: { data: Snapshot }) {
     borrowed_usd: m.borrowed_usd ?? 0,
   }))
 
-  const liquidityRows: { label: string; value: number; tag?: string; color?: string }[] = [
+  const liquidityRows: { label: string; value: number; color?: string }[] = [
     ...fundedMarkets
       .filter((m) => (m.available_usd ?? 0) >= 1)
       .slice(0, 6)
@@ -46,7 +46,6 @@ export default function MarketBreakdown({ data }: { data: Snapshot }) {
           {
             label: 'Arch Perps Vault',
             value: perps.on_chain.total_balance_usd,
-            tag: 'separate from TVL',
             color: productColors.perps,
           },
         ]
@@ -116,10 +115,7 @@ export default function MarketBreakdown({ data }: { data: Snapshot }) {
             {liquidityRows.map((r) => (
               <div key={r.label}>
                 <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
-                  <span className="truncate text-ink-2">
-                    {r.label}
-                    {r.tag && <span className="ml-1.5 text-[11px] text-ink-3">({r.tag})</span>}
-                  </span>
+                  <span className="truncate text-ink-2">{r.label}</span>
                   <span className="num shrink-0 text-[13.5px] font-semibold text-ink">{fmtUsd(r.value)}</span>
                 </div>
                 <ProgressBar

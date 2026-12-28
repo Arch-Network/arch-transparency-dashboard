@@ -20,12 +20,14 @@ import { axisProps, chartMargin, dayAxis, gridProps, legendProps, lineProps, too
 import { liveDefinitions } from '../../lib/definitions'
 import { fmtDateShort, fmtUsd } from '../../lib/format'
 import { analyticsLinks } from '../../lib/links'
+import { tvlParts } from '../../lib/tvl'
 import { colors, productColors } from '../../theme'
 
 const PARTS: Record<TvlComponentId, { label: string; dataKey: keyof TvlDaily; color: string }> = {
   lend: { label: 'Lend liquidity', dataKey: 'lend_usd', color: productColors.lend },
   vault: { label: 'Vault assets', dataKey: 'vault_usd', color: productColors.vaults },
   swap: { label: 'Swap liquidity', dataKey: 'swap_usd', color: productColors.swap },
+  perps: { label: 'Perps collateral', dataKey: 'perps_usd', color: productColors.perps },
 }
 
 /** Row 1 of Overview's 2-column visual chart grid: TVL Over Time | Daily Volume (with cumulative overlay). */
@@ -51,7 +53,7 @@ function TvlChart({ data }: { data: Snapshot }) {
       id="tvl"
       title="TVL Over Time"
       subtitle={
-        'Stacked by product: Arch Lend liquidity, vault assets, Swap liquidity.' +
+        'Stacked by product.' +
         (overview.tvl_left_out.length > 0 ? ` Excludes ${fmtUsd(leftOutUsd)} unpriced.` : '')
       }
       definition={definition}
@@ -68,7 +70,8 @@ function TvlChart({ data }: { data: Snapshot }) {
                 lend_usd: r.lend_usd,
                 vault_usd: r.vault_usd,
                 swap_usd: r.swap_usd,
-                total_usd: r.lend_usd + r.vault_usd + r.swap_usd,
+                perps_usd: r.perps_usd,
+                total_usd: r.lend_usd + r.vault_usd + r.swap_usd + (r.perps_usd ?? 0),
               })),
           }}
         />
@@ -85,7 +88,7 @@ function TvlChart({ data }: { data: Snapshot }) {
             labelFormatter={(d: string) => (d === today ? `${fmtDateShort(d)} · now` : fmtDateShort(d))}
           />
           <Legend {...legendProps} />
-          {overview.tvl_components.map(({ id }) => (
+          {tvlParts(overview).map(({ id }) => (
             <Area
               key={id}
               type="monotone"
