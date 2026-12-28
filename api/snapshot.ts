@@ -1,4 +1,7 @@
 import { buildSnapshot } from '../server/buildSnapshot.js'
+import { shareRefresh } from '../server/refresh.js'
+
+const refreshSnapshot = shareRefresh(() => buildSnapshot())
 
 // GET /api/snapshot: the dashboard's whole data document.
 //
@@ -7,7 +10,7 @@ import { buildSnapshot } from '../server/buildSnapshot.js'
 // the dashboard open.
 export async function GET(): Promise<Response> {
   try {
-    const snapshot = await buildSnapshot()
+    const snapshot = await refreshSnapshot()
     return Response.json(snapshot, {
       headers: { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' },
     })

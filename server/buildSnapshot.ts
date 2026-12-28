@@ -8,8 +8,8 @@ import { client } from './http.js'
 import { fetchPerps } from './perps.js'
 import { fetchTheya } from './theya.js'
 
-// Analytics shares a 3-permit query gate with the Arch Prime apps; stay under it.
-const ANALYTICS_CONCURRENCY = 2
+// Leave two of the shared query slots available for app traffic.
+const ANALYTICS_CONCURRENCY = 1
 const EXPLORER_CONCURRENCY = 4
 const PERPS_CONCURRENCY = 4
 
@@ -20,7 +20,7 @@ const PERPS_CONCURRENCY = 4
  * roster feed are not: on failure the snapshot is served without that section
  * and names the gap in `meta.degraded`. */
 export async function buildSnapshot(cfg: Config = loadConfig(), now: Date = new Date()): Promise<Snapshot> {
-  // Fetch bridges, perps, and Theya alongside analytics so they add minimal wall-clock wait.
+  // Bridge and perps reads use different upstreams.
   const bridges = cfg.archRpcUrl
     ? fetchBridges(cfg.archRpcUrl, cfg, now).catch((err: unknown) => {
         console.error('snapshot: bridge settings were not read', err)
@@ -34,6 +34,9 @@ export async function buildSnapshot(cfg: Config = loadConfig(), now: Date = new 
       })
     : null
   const analyticsClient = client(cfg.analyticsBaseUrl, ANALYTICS_CONCURRENCY)
+  // The optional transparency report can itself take 15s. Only ask for it
+  // after the required reads have succeeded, even if it uses a separate token.
+  const analytics = await fetchAnalytics(analyticsClient, cfg, now)
   const theyaClient =
     cfg.theyaApiBaseUrl && cfg.theyaApiBaseUrl === cfg.analyticsBaseUrl && !cfg.theyaApiToken
       ? analyticsClient
@@ -51,7 +54,6 @@ export async function buildSnapshot(cfg: Config = loadConfig(), now: Date = new 
           return null
         })
       : null
-  const analytics = await fetchAnalytics(analyticsClient, cfg, now)
   const perpsData = await perps
 
   const mints = [

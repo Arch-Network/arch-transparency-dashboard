@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { extname, join, resolve } from 'node:path'
 import { buildSnapshot } from './buildSnapshot.js'
 import { loadConfig } from './config.js'
+import { shareRefresh } from './refresh.js'
 
 // Standalone HTTP server for AWS ECS Express Gateway Service:
 //   - GET /healthz         liveness check for ALB (no upstream calls)
@@ -22,7 +23,6 @@ interface SnapshotCache {
 }
 
 let cached: SnapshotCache | null = null
-let inflight: Promise<SnapshotCache> | null = null
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -40,23 +40,11 @@ const MIME: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
 }
 
-function refreshSnapshot(): Promise<SnapshotCache> {
-  if (!inflight) {
-    inflight = buildSnapshot()
-      .then((snapshot) => {
-        const entry: SnapshotCache = {
-          body: JSON.stringify(snapshot),
-          fetchedAt: Date.now(),
-        }
-        cached = entry
-        return entry
-      })
-      .finally(() => {
-        inflight = null
-      })
-  }
-  return inflight
-}
+const refreshSnapshot = shareRefresh(async (): Promise<SnapshotCache> => {
+  const snapshot = await buildSnapshot()
+  cached = { body: JSON.stringify(snapshot), fetchedAt: Date.now() }
+  return cached
+})
 
 async function handleSnapshot(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const now = Date.now()

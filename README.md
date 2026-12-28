@@ -49,7 +49,10 @@ The browser reads one document, `/api/snapshot`, and nothing else.
 - `src/data/snapshot.ts` is the contract between the function and the page.
 
 The analytics API admits few queries at once and is shared with the Arch Prime
-apps, so the function limits itself to two at a time (`server/http.ts`). The
+apps. Each dashboard process shares an in-flight refresh and sends one analytics
+request at a time. If a required read fails, queued reads stop and the next
+attempt waits one minute. ECS can serve the previous snapshot during this time.
+The optional transparency report runs after the required reads. The
 bridge settings are two requests, its accounts and its routes (`server/archRpc.ts`).
 
 The function runs against either state of the analytics API: where an older
