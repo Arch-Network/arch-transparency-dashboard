@@ -38,11 +38,27 @@ function productRows({ overview, lend, vaults, perps }: Snapshot): ProductRow[] 
     perps?.volume_24h_usd,
   ])
   const earnedUsd = usdColumn([
-    overview.lender_interest_7d_usd,
-    overview.swap_fees_24h_usd,
+    overview.lender_interest_cum_usd,
+    overview.swap_fees_cum_usd,
     perps?.fees_collected_usd,
   ])
   return [
+    // Collateral comes from analytics, so the row stays while the perps engine is down.
+    ...(perps || perpsLocked !== undefined
+      ? [
+          {
+            name: 'Arch Perps',
+            color: productColors.perps,
+            page: 'perps' as const,
+            locked: perpsLocked !== undefined ? lockedUsd(perpsLocked) : 'Not counted',
+            lockedNote: 'trader & maker collateral',
+            activity: perps && perps.volume_24h_usd !== null ? activityUsd(perps.volume_24h_usd) : '—',
+            activityNote: perps ? `24h vol · ${fmtUsd(perps.gross_open_interest_usd)} OI` : 'engine unavailable',
+            earned: perps ? earnedUsd(perps.fees_collected_usd) : '—',
+            earnedNote: perps ? 'taker fees' : 'engine unavailable',
+          },
+        ]
+      : []),
     {
       name: 'Arch Lend',
       color: productColors.lend,
@@ -52,8 +68,8 @@ function productRows({ overview, lend, vaults, perps }: Snapshot): ProductRow[] 
       lockedNote: 'unborrowed liquidity',
       activity: activityUsd(lend.net_deposits_24h_usd, true),
       activityNote: `net deposits · ${activityUsd(lend.net_borrowed_24h_usd, true)} borrowed`,
-      earned: earnedUsd(overview.lender_interest_7d_usd),
-      earnedNote: credited ? 'lender interest, 7d' : 'lender interest, 7d est.',
+      earned: earnedUsd(overview.lender_interest_cum_usd),
+      earnedNote: credited ? 'lender interest' : 'lender interest, est.',
     },
     {
       name: 'Vaults',
@@ -76,14 +92,14 @@ function productRows({ overview, lend, vaults, perps }: Snapshot): ProductRow[] 
       lockedNote: 'pool reserves',
       activity: activityUsd(overview.pool_volume_24h_usd),
       activityNote: `${fmtNum(overview.pool_swaps_24h)} swaps`,
-      earned: earnedUsd(overview.swap_fees_24h_usd),
-      earnedNote: 'swap fees, 24h',
+      earned: earnedUsd(overview.swap_fees_cum_usd),
+      earnedNote: 'swap fees',
     },
     ...(overview.propamm_volume_24h_usd !== null
       ? [
           {
             name: 'PropAMM Maker',
-            color: productColors.neutral,
+            color: productColors.propamm,
             page: 'markets' as const,
             anchor: 'pools',
             locked: 'Not counted',
@@ -95,27 +111,11 @@ function productRows({ overview, lend, vaults, perps }: Snapshot): ProductRow[] 
           },
         ]
       : []),
-    // Collateral comes from analytics, so the row stays while the perps engine is down.
-    ...(perps || perpsLocked !== undefined
-      ? [
-          {
-            name: 'Arch Perps',
-            color: productColors.perps,
-            page: 'perps' as const,
-            locked: perpsLocked !== undefined ? lockedUsd(perpsLocked) : 'Not counted',
-            lockedNote: 'trader & maker collateral',
-            activity: perps && perps.volume_24h_usd !== null ? activityUsd(perps.volume_24h_usd) : '—',
-            activityNote: perps ? `24h vol · ${fmtUsd(perps.gross_open_interest_usd)} OI` : 'engine unavailable',
-            earned: perps ? earnedUsd(perps.fees_collected_usd) : '—',
-            earnedNote: perps ? `taker fees · ${fmtUsd(perps.insurance_fund_usd)} ins.` : 'engine unavailable',
-          },
-        ]
-      : []),
   ]
 }
 
 /** One row per product: what it holds, what moved in the last 24 hours, what it earned. */
-export default function Products({ data, compact = false }: { data: Snapshot; compact?: boolean }) {
+export default function Products({ data }: { data: Snapshot }) {
   const href = usePageHref()
   const api = analyticsLinks(data.meta)
   const perpsApi = perpsLinks(data.meta)
@@ -150,7 +150,7 @@ export default function Products({ data, compact = false }: { data: Snapshot; co
     },
     {
       key: 'earned',
-      header: 'Earned',
+      header: 'Earned, all-time',
       primary: true,
       cell: (r) => <Stacked top={r.earned} sub={r.earnedNote} />,
     },
@@ -159,7 +159,7 @@ export default function Products({ data, compact = false }: { data: Snapshot; co
     <Panel
       id="products"
       title="Products & Venues"
-      subtitle="What each product holds, 24-hour flow or volume, and earnings across Arch Prime."
+      subtitle="What each product holds, 24-hour flow or volume, and all-time earnings across Arch Prime."
       definition={definitions.netFlows}
       actions={
         data.perps ? (
@@ -184,7 +184,7 @@ export default function Products({ data, compact = false }: { data: Snapshot; co
         columns={columns}
         rows={productRows(data)}
         rowKey={(r) => r.name}
-        tableFrom={compact ? 'sm' : 'md'}
+        tableFrom="md"
       />
     </Panel>
   )

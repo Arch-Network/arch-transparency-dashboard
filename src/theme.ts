@@ -11,6 +11,7 @@ export const productColors = {
   vaults: token('series-1'), // Vaults — Arch Orange
   swap: token('series-5'), // Arch Swap pools — Warm Gold
   perps: token('series-4'), // Arch Perps — Indigo
+  propamm: token('series-7'), // PropAMM fills — Teal
   custody: token('series-5'), // Custody / Theya — Warm Gold
   emerald: token('series-3'), // Emerald accent
   neutral: token('series-8'), // Whole-chain / aggregate series

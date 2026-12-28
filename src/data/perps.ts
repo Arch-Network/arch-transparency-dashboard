@@ -99,6 +99,14 @@ export interface PerpsOnChain {
   paused: boolean
 }
 
+/** A coin besides the settlement token that counts as margin. */
+export interface PerpsCollateral {
+  mint: string
+  symbol: string
+  /** The most of it that counts as margin in one account, in whole units. */
+  max_per_account: number
+}
+
 /** Complete perpetuals section of the dashboard snapshot. */
 export interface PerpsSnapshot {
   /** When the perps engine was read (ISO 8601, UTC). */
@@ -109,6 +117,8 @@ export interface PerpsSnapshot {
   collateral_mint: string
   collateral_symbol: string
   collateral_decimals: number
+  /** Other coins an account may hold as margin; empty where the engine names none. */
+  other_collateral: PerpsCollateral[]
   operator: string
   maker: string
   /** Engine build SHA from `/health`; null if `/health` did not answer. */

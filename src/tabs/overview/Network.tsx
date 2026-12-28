@@ -42,9 +42,8 @@ export default function Network({ data }: { data: Snapshot }) {
 }
 
 function ChainFigures({ data, chain }: { data: Snapshot; chain: Chain }) {
-  const { tokens, lend, vaults } = data
+  const { tokens, lend } = data
   const market = tokens && lend.markets.find((m) => m.mint === tokens.abtc_mint)
-  const vault = vaults.find((v) => v.asset_symbol === market?.symbol && v.total_assets !== null)
   return (
     <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 xl:grid-cols-6">
       <HeadlineMetric size="figure" label="Transactions (24h)" value={fmtNum(chain.tx_24h)} />
@@ -69,13 +68,8 @@ function ChainFigures({ data, chain }: { data: Snapshot; chain: Chain }) {
           size="figure"
           label="aBTC Supply"
           value={fmtToken(tokens.abtc_supply, 'aBTC')}
-          note={
-            <>
-              {market && `${fmtToken(market.supplied, 'aBTC')} in Lend`}
-              {market && vault && ' · '}
-              {vault?.total_assets != null && `${fmtToken(vault.total_assets, 'aBTC')} in ${vault.share_symbol}`}
-            </>
-          }
+          definition={definitions.abtcSupply}
+          note={market && `${fmtToken(Math.max(0, market.supplied - market.borrowed), 'aBTC')} unborrowed in Lend`}
         />
       )}
     </div>

@@ -95,7 +95,8 @@ export default function UsersAndWallets({ data }: { data: Snapshot }) {
       subtitle={
         isFallback
           ? 'Decoded per-program user activity across Arch Prime (cross-program deduplication activates when /v1/protocol/users is deployed).'
-          : 'Deduplicated wallets active on Arch Prime, wallets currently holding funds, and Theya custody users.'
+          : 'Deduplicated wallets active on Arch Prime, wallets currently holding funds, and Theya custody users.' +
+            (users && users.perps_trades_through === null ? ' Wallets that only traded perps that day are not counted yet, so these read low.' : '')
       }
       definition={live.protocolUsers}
       actions={

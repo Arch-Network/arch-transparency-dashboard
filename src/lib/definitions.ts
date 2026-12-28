@@ -25,6 +25,18 @@ export const definitions = {
     short: 'Fees traders paid in Arch Swap pools, before the split between liquidity providers and the protocol. PropAMM fills are not pool trades and add nothing here.',
     long: 'Fees paid by traders on Arch Swap pools, before the split between liquidity providers and the protocol. Each fee is valued as its swap is, at the hourly price described under Trading volume. PropAMM fills are not pool trades and add nothing here.',
   },
+  tradingFees: {
+    id: 'trading-fees',
+    term: 'Trading fees',
+    short: 'Taker fees collected by Arch Perps and fees paid in Arch Swap pools, to date. PropAMM fills carry no separate fee and add nothing here.',
+    long: 'Two figures added together: the balance of the Arch Perps fee account, which taker fees are paid into, and the fees traders have paid in Arch Swap pools, before the split between liquidity providers and the protocol. Perps liquidation fees go to the insurance fund and are not included. Neither are interest paid by borrowers and vault fees. PropAMM fills carry no separate fee and add nothing here.',
+  },
+  abtcSupply: {
+    id: 'abtc-supply',
+    term: 'aBTC supply',
+    short: 'aBTC in existence on Arch now. Lending and vault totals can add up to more: lent aBTC is counted again when it is deposited again, and a vault’s assets include BTC held off Arch.',
+    long: 'aBTC in existence on Arch now, from the Arch Explorer. The amounts products report can add up to more than this. Arch Lend’s supplied total includes aBTC that has since been borrowed, which can be deposited again and counted again; the unborrowed amount shown here does not. primeBTC’s recorded assets include BTC its strategy holds off Arch, for which no aBTC exists.',
+  },
   utilization: {
     id: 'utilization',
     term: 'Utilization',
@@ -227,7 +239,7 @@ const COINBASE_PRODUCT: Record<string, string | undefined> = { aETH: 'ETH-USD', 
 
 /** Definitions whose wording follows what the analytics build behind this
  * snapshot serves, so each describes the number actually on the page. */
-export function liveDefinitions({ meta, overview, lend, users }: Snapshot) {
+export function liveDefinitions({ meta, overview, lend, users, perps }: Snapshot) {
   const leftOut = overview.tvl_left_out
   const leftOutUsd = leftOut.reduce((total, m) => total + (m.available_usd ?? 0), 0)
   const unreferenced = lend.markets.filter((m) => m.price?.source === 'oracle').map((m) => m.symbol)
@@ -238,6 +250,7 @@ export function liveDefinitions({ meta, overview, lend, users }: Snapshot) {
   const products = alsoCoinbase.flatMap((symbol) => COINBASE_PRODUCT[symbol] ?? [])
   const withPropAmm = overview.propamm_volume_cum_usd !== null
   const withPerps = overview.tvl_perps != null
+  const withPerpsVolume = Boolean(perps?.volume_daily?.length)
   const credited = overview.lender_interest_method === 'credited'
   const closedHoursAtClose = meta.data_revision >= CLOSED_HOURS_AT_CLOSE_REVISION
   const borrowPrice = closedHoursAtClose
@@ -267,16 +280,20 @@ export function liveDefinitions({ meta, overview, lend, users }: Snapshot) {
     },
     volume: {
       id: 'volume',
-      term: withPropAmm ? 'Trading volume' : 'Pool swap volume',
-      short: withPropAmm
-        ? 'USD value of swaps in Arch Swap pools and fills by the PropAMM market maker, each trade counted once. The headline is a rolling 24 hours; chart bars are UTC days.'
-        : 'USD value of swaps in Arch Swap pools. PropAMM fills are not included. The headline is a rolling 24 hours; chart bars are UTC days.',
+      term: withPerpsVolume ? 'Trading volume' : 'Spot trading volume',
+      short:
+        `USD value of ${fmtList([...(withPerpsVolume ? ['trades on Arch Perps'] : []), 'swaps in Arch Swap pools', ...(withPropAmm ? ['fills by the PropAMM market maker'] : [])])}, each trade counted once.` +
+        (withPerpsVolume ? ' Perps count at full notional value, leverage included.' : ' Perps volume is not included.') +
+        ' The headline is all-time; chart bars are UTC days.',
       long:
         (withPropAmm
-          ? 'USD value of trades on Arch, from two venues shown separately: swaps in Arch Swap pools, and fills by the PropAMM market maker. The PropAMM settles some trades by having a treasury key mint the token the user receives. Each trade is counted once, at the hourly price of the token paid in, or of the token received where the one paid in has no reference price. Liquidity added to a pool or removed from it is not trading volume, and neither is the market maker moving its inventory in or out.'
+          ? 'USD value of spot trades on Arch, from two venues shown separately: swaps in Arch Swap pools, and fills by the PropAMM market maker. The PropAMM settles some trades by having a treasury key mint the token the user receives. Each trade is counted once, at the hourly price of the token paid in, or of the token received where the one paid in has no reference price. Liquidity added to a pool or removed from it is not trading volume, and neither is the market maker moving its inventory in or out.'
           : 'USD value of swaps in Arch Swap pools, each at the hourly price of the token paid in. Liquidity added to a pool or removed from it is not trading volume. Fills by the PropAMM market maker are not included: the analytics build this page reads does not serve them yet.') +
         hourlyPrice(closedHoursAtClose) +
-        ' The headline figure covers the 24 hours up to the moment this page’s data was assembled, and is compared with the 24 hours before those. Bars on the chart are UTC days, so the last bar is today so far and is not comparable with a full day.',
+        (withPerpsVolume
+          ? ' Trades on Arch Perps are added at their full notional value, which is larger than the margin behind them, from the perps engine’s own daily record: see Perps trading volume, daily. A day that record does not hold whole is left out of the total.'
+          : ' Trades on Arch Perps are not included: the perps engine’s daily record could not be read.') +
+        ' The headline figure is everything to date. The 24-hour figure covers the 24 hours up to the moment this page’s data was assembled. Bars on the chart are UTC days, so the last bar is today so far and is not comparable with a full day.',
     },
     lenderInterest: {
       id: 'lender-interest',
@@ -351,6 +368,7 @@ export function definitionEntries(snapshot: Snapshot): Definition[] {
   return [
     live.tvl,
     live.volume,
+    definitions.tradingFees,
     definitions.swapFees,
     live.lenderInterest,
     definitions.debt,
@@ -373,6 +391,7 @@ export function definitionEntries(snapshot: Snapshot): Definition[] {
     definitions.programTransactions,
     definitions.blockTime,
     definitions.tps,
+    definitions.abtcSupply,
     definitions.ausdSupply,
     definitions.tokenAccounts,
     definitions.ausdValuation,
