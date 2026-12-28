@@ -115,12 +115,6 @@ export const definitions = {
     short: 'Transactions naming each program in the explorer’s last 24 hourly buckets. One calling two programs counts under both, so the rows do not add up.',
     long: 'The number of Arch transactions that named each Arch Prime program, from the Arch Explorer, over its last 24 hourly buckets: the current hour so far and the 23 before it, so between 23 and 24 hours. A transaction that calls two programs counts under both, so the rows are not parts of a total. They are a small share of all transactions on Arch, which the network figures beside them count.',
   },
-  protocolUsers: {
-    id: 'protocol-users',
-    term: 'Arch Prime users & DAU',
-    short: 'Distinct wallet addresses acting across Arch Prime products (Arch Swap, Arch Lend, Arch Vaults, PropAMM, Bridges, Swap Router, and Arch Perps), excluding automated operator settlements.',
-    long: 'Unique wallet addresses observed across decoded Arch Prime user actions: swaps, liquidity additions/removals and fee collections (excluding protocol fees), lending deposits/withdrawals/borrows/repays, vault mints/redemptions, PropAMM fills, bridge deposits and withdrawal requests, router swaps, and perps collateral deposits/withdrawals (excluding automated 1-minute operator settlement batches). When served by `/v1/protocol/users`, totals and DAU/WAU/MAU are deduplicated across all products so a wallet using multiple products counts once. On older analytics builds without `/v1/protocol/users`, per-program decoded totals from `/v1/programs` are shown instead and labeled accordingly.',
-  },
   fundedWallets: {
     id: 'funded-wallets',
     term: 'Funded wallets',
@@ -160,8 +154,8 @@ export const definitions = {
   bridgeSettings: {
     id: 'bridge-settings',
     term: 'Bridge settings',
-    short: 'Read from the bridge programs’ own accounts on Arch each time this page’s data is assembled, and shown with the time of that read.',
-    long: 'The settings of the programs that issue aUSD and aBTC (redemption minimum and fee, deposit fee, pauses, whether a key that can mint without a deposit is set, the supply cap, the number of signers a deposit needs) are read from the programs’ own accounts on Arch, through the public Arch RPC, each time this page’s data is assembled, and are shown with the time of that read. If the read fails, or an account is not laid out as expected, the settings are left out rather than quoted from an earlier read. The supply breakdowns beside them are different: they were worked out once from on-chain records and carry the time of that reading, so they do not follow the supply.',
+    short: 'Read from the bridge program’s own accounts on Arch each time this page’s data is assembled, and shown with the time of that read.',
+    long: 'The settings of the program that issues aUSD and aBTC (the networks it takes deposits from, redemption minimum and fee, pauses, whether a key that can mint without a deposit is set, the supply cap, the number of signers a deposit needs) are read from the program’s own accounts on Arch, through the public Arch RPC, each time this page’s data is assembled, and are shown with the time of that read. If the read fails, or an account is not laid out as expected, the settings are left out rather than quoted from an earlier read.',
   },
   ausdTransfers: {
     id: 'ausd-transfers',
@@ -197,9 +191,9 @@ export function emodeDefinition(pairings: EmodePairing[] | null, listed = false)
 }
 
 /** Why the market maker's inventory is not locked value. The figure is a
- * dated reading: analytics does not sample the inventory, so none is live. */
+ * dated reading: this page does not fetch the inventory. */
 const PROPAMM_INVENTORY =
-  'The PropAMM market maker’s inventory is not included, for three reasons. It is the maker’s own working inventory, not capital deposited by users. Arch Prime Analytics does not sample it, so it has no history to chart. And the maker itself holds primeBTC and primeUSD shares, so counting its inventory would count those vault assets twice. It was about $3,232 when read from the chain at 13:21 UTC on 11 November 2026.'
+  'The PropAMM market maker’s inventory is not included, for two reasons. It is the maker’s own working inventory, not capital deposited by users. And the maker can hold primeBTC and primeUSD shares, so counting its inventory could count those vault assets twice. It was about $2,325 at 17:51 UTC on 28 December 2026, as Arch Prime Analytics last sampled it. Collateral in Arch Perps is not included either; the Perps page shows it.'
 
 /** The analytics `data_revision` from which a trade in an hour that has ended
  * is valued at that hour's closing price, and stays there. */
@@ -233,7 +227,7 @@ const COINBASE_PRODUCT: Record<string, string | undefined> = { aETH: 'ETH-USD', 
 
 /** Definitions whose wording follows what the analytics build behind this
  * snapshot serves, so each describes the number actually on the page. */
-export function liveDefinitions({ meta, overview, lend }: Snapshot) {
+export function liveDefinitions({ meta, overview, lend, users }: Snapshot) {
   const leftOut = overview.tvl_left_out
   const leftOutUsd = leftOut.reduce((total, m) => total + (m.available_usd ?? 0), 0)
   const unreferenced = lend.markets.filter((m) => m.price?.source === 'oracle').map((m) => m.symbol)
@@ -248,6 +242,7 @@ export function liveDefinitions({ meta, overview, lend }: Snapshot) {
   const borrowPrice = closedHoursAtClose
     ? 'the closing price of the hour it was drawn in, or the price so far while that hour is in progress'
     : 'a price from the hour it was drawn in'
+  const countsPerpsTrades = users?.perps_trades_through != null
   return {
     tvl: {
       id: 'tvl',
@@ -306,6 +301,19 @@ export function liveDefinitions({ meta, overview, lend }: Snapshot) {
       short: `USD value of every borrow from Arch Lend, each at ${borrowPrice}.`,
       long: `USD value of every borrow from Arch Lend, each valued as a trade is, at the hourly price described under Trading volume: ${borrowPrice}.`,
     },
+    protocolUsers: {
+      id: 'protocol-users',
+      term: 'Arch Prime users & DAU',
+      short:
+        'Distinct wallet addresses acting across Arch Prime products (Arch Swap, Arch Lend, Arch Vaults, PropAMM, bridges, Swap Router and Arch Perps), excluding what the operator does alone.' +
+        (countsPerpsTrades ? '' : ' A wallet that only traded perps is not counted yet.'),
+      long:
+        'Unique wallet addresses observed across Arch Prime user actions: swaps, liquidity additions/removals and fee collections (excluding protocol fees), lending deposits/withdrawals/borrows/repays, vault mints/redemptions, PropAMM fills, bridge deposits and withdrawal requests, router swaps, and perps collateral deposits/withdrawals' +
+        (countsPerpsTrades
+          ? ' and trades. Perps trade off chain, so a wallet’s trades come from the perps engine’s own record of fills; a liquidation is not counted, and neither are the operator’s settlement batches. '
+          : ' (not the operator’s settlement batches). Perps trade off chain and Arch Prime Analytics does not count those trades yet, so a wallet that trades perps counts only on a day it moved collateral, and the figures read low. ') +
+        'When served by `/v1/protocol/users`, totals and DAU/WAU/MAU are deduplicated across all products so a wallet using multiple products counts once. On older analytics builds without `/v1/protocol/users`, per-program decoded totals from `/v1/programs` are shown instead and labeled accordingly.',
+    },
     pricing: {
       id: 'prices',
       term: 'Prices',
@@ -356,7 +364,7 @@ export function definitionEntries(snapshot: Snapshot): Definition[] {
     definitions.vaultAssets,
     definitions.navPerShare,
     definitions.feeApr,
-    definitions.protocolUsers,
+    live.protocolUsers,
     definitions.fundedWallets,
     definitions.programTransactions,
     definitions.blockTime,

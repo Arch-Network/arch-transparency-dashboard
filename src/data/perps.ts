@@ -91,12 +91,11 @@ export interface PerpsFundingSeries {
 export interface PerpsOnChain {
   /** When the account was read (ISO 8601, UTC). */
   read_at: string
-  /** Total collateral balance recorded across all perps accounts on chain (USD). */
+  /** The aUSD recorded across all perps accounts on chain (USD). */
   total_balance_usd: number
   /** Last settlement batch sequence applied on chain. */
   settle_seq: number
-  /** Delay before an owner can execute a self-custody escape hatch withdrawal. */
-  withdraw_delay_s: number
+  /** Whether the program refuses deposits and withdrawals. */
   paused: boolean
 }
 

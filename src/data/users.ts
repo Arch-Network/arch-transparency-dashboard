@@ -53,6 +53,10 @@ export interface ProtocolUsers {
    * analytics deployment does not yet serve `/v1/protocol/users`. */
   method: 'protocol' | 'programs_fallback'
   as_of: string
+  /** When analytics last read the perps engine's fills to the newest one. Null
+   * while it does not read them: a wallet that only trades perps may then be
+   * missing from every count. */
+  perps_trades_through: string | null
   summary: ProtocolUserSummary
   funded_by_product: FundedByProduct | null
   by_product: ProductUsers[]

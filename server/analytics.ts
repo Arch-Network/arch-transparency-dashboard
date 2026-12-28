@@ -125,6 +125,9 @@ export interface RawProtocolLending {
 }
 
 export interface RawProtocolUsers {
+  /** When the perps engine's fills were last read to the newest one; null
+   * where they never were, absent on a build that does not read them. */
+  perps_trades_through?: string | null
   as_of: string
   days: number
   summary: {

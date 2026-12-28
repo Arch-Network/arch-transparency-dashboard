@@ -1,65 +1,82 @@
-import type { AbtcBridge, AusdBridge, BridgeRoute, Bridges } from '../src/data/snapshot.js'
-import { readAccounts, type ChainAccount } from './archRpc.js'
+import type { BridgeRoute, Bridges, BridgeToken } from '../src/data/snapshot.js'
+import { readAccounts, readProgramAccounts, type ChainAccount } from './archRpc.js'
 import type { Config } from './config.js'
 
-// The settings of the two bridges that issue aUSD and aBTC, decoded from the
-// programs' own accounts on Arch. They change without notice (the redemption
-// fee changed five times in one week), so the page reads them rather than
-// quoting them.
+// The settings of the bridge program that issues aUSD and aBTC, decoded from
+// its own accounts on Arch. They change without notice, so the page reads
+// them rather than quoting them, and it reads whichever routes the program
+// has rather than a list of them kept here: routes open and close, and a list
+// would go on describing the ones it was written with.
 //
 // Every account is checked before it is believed: its owner, its type tag,
-// and the mint or route it says it is for. A layout this file does not know
-// fails the read, and the page says the settings were not read.
+// and the mint it says it is for. A layout this file does not know fails the
+// read, and the page says the settings were not read.
 
-const AUSD_PROGRAM = 'd14535a471647c7246c9ff0d79097ebef3f914b9dce2bf6cee428893b2b5c98b'
-const BTC_PROGRAM = '85b49cefeec08506ef9bf0a641abe5a0d85fe584a380eb66442a3f6fe1f8ca11'
+/** Issues aUSD, and aBTC since 24 December 2026, when the right to mint it
+ * moved here from the BTC bridge program that issued it until then. */
+const PROGRAM = 'd14535a471647c7246c9ff0d79097ebef3f914b9dce2bf6cee428893b2b5c98b'
 
-/** The accounts read, in the order `decodeBridges` takes them. Each is the
- * program's derived address for the seeds named. */
-export const BRIDGE_ACCOUNTS = [
-  /** aUSD bridge, `config`. */
+/** The accounts read by address. Each is the program's derived address for
+ * the seeds named. */
+const ACCOUNTS = [
+  /** `config`. */
   '1f4cd897337ebfde47acd149cb997e1bf7ca60c5962a8676081abd5df0e70c3d',
-  /** aUSD bridge, `asset` + the aUSD mint. */
+  /** `asset` + the aUSD mint. */
   '49e4c5ddfe12b7c2278969a02cf05b85e7cf04f05674f2fdea0c8d5f00514331',
-  /** aUSD bridge, `route` + 1 and `route` + 2: aUSD's two routes. */
-  'e6464fc06398a63c547cae980860136923bdead96c660b77b0143ac34045d832',
-  '903dbce31aaf013c934d108ba54fd10d8e5f91707a48d0dffc76b97729e7eedd',
-  /** BTC bridge, `bridge` + the aBTC mint + its first admin. */
-  '1d80ef4da77f450b989f85e084cc53e98de065deaabc7cd210166b1a068e0650',
-  /** BTC bridge, `treasury-credit` + the bridge account above. Absent unless
-   * the mint-before-deposit feature has been set up. */
-  'f5fa942415db5b90c62c97aa02ed8df198b6faef02827b8fcc9e77278dc5cbd5',
+  /** `asset` + the aBTC mint. */
+  '8a299d1b80da7c2c90530f6c182a99f5341f9f5786dc66103eee50c72d221da8',
 ]
 
-export async function fetchBridges(rpcUrl: string, cfg: Config, now: Date): Promise<Bridges> {
-  return decodeBridges(await readAccounts(rpcUrl, BRIDGE_ACCOUNTS), cfg, now)
+const ROUTE_BYTES = 90
+
+/** Where each route takes deposits from. The program holds a hash of the
+ * source asset and not its name, so a route added since is shown by number. */
+const NETWORKS: Record<number, string | undefined> = {
+  1: 'Ethereum',
+  2: 'Base',
+  19: 'Solana',
+  20: 'Arbitrum',
+  22: 'Bitcoin',
+  23: 'HyperEVM',
 }
 
-export function decodeBridges(accounts: (ChainAccount | null)[], cfg: Config, now: Date): Bridges {
-  const [config, assetAccount, route1, route2, btcConfig, treasuryCredit] = accounts
-  const asset = ausdAsset(owned(assetAccount, AUSD_PROGRAM), cfg.ausdMint)
-  const unit = 10 ** asset.decimals
+export interface BridgeAccounts {
+  config: ChainAccount | null
+  ausd: ChainAccount | null
+  abtc: ChainAccount | null
+  /** Every account of a route's size, other tokens' routes among them. */
+  routes: ChainAccount[]
+}
+
+export async function fetchBridges(rpcUrl: string, cfg: Config, now: Date): Promise<Bridges> {
+  const [[config, ausd, abtc], routes] = await Promise.all([
+    readAccounts(rpcUrl, ACCOUNTS),
+    readProgramAccounts(rpcUrl, PROGRAM, ROUTE_BYTES),
+  ])
+  return decodeBridges({ config, ausd, abtc, routes }, cfg, now)
+}
+
+export function decodeBridges(accounts: BridgeAccounts, cfg: Config, now: Date): Bridges {
+  const token = (asset: ChainAccount | null, mint: string): BridgeToken => {
+    const { decimals, supply_cap_atoms, treasury_key_set } = tokenSettings(owned(asset), mint)
+    const unit = 10 ** decimals
+    const routes = accounts.routes.flatMap((route) => routeOf(owned(route), mint, unit) ?? []).sort((a, b) => a.id - b.id)
+    if (routes.length === 0) throw new Error(`bridge: no route for ${mint}`)
+    return { supply_cap: supply_cap_atoms / unit, treasury_key_set, routes }
+  }
   return {
     read_at: now.toISOString(),
-    ausd: {
-      program: AUSD_PROGRAM,
-      ...ausdConfig(owned(config, AUSD_PROGRAM)),
-      supply_cap: asset.supply_cap_atoms / unit,
-      treasury_key_set: asset.treasury_key_set,
-      routes: [route1, route2].map((route, i) => ausdRoute(owned(route, AUSD_PROGRAM), i + 1, cfg.ausdMint, unit)),
-    },
-    abtc: {
-      program: BTC_PROGRAM,
-      ...btcBridge(owned(btcConfig, BTC_PROGRAM), cfg.abtcMint),
-      treasury_credit_set_up: treasuryCredit !== null,
-    },
+    program: PROGRAM,
+    ...bridgeConfig(owned(accounts.config)),
+    ausd: token(accounts.ausd, cfg.ausdMint),
+    abtc: token(accounts.abtc, cfg.abtcMint),
   }
 }
 
 /** The account's data, once it is known to exist and belong to the program. */
-function owned(account: ChainAccount | null | undefined, program: string): Reader {
+function owned(account: ChainAccount | null | undefined): Reader {
   if (!account) throw new Error('bridge: an account that must exist was not found')
-  if (account.owner !== program) throw new Error(`bridge: account owned by ${account.owner}, not ${program}`)
+  if (account.owner !== PROGRAM) throw new Error(`bridge: account owned by ${account.owner}, not ${PROGRAM}`)
   return new Reader(account.data)
 }
 
@@ -73,7 +90,6 @@ class Reader {
   u64 = (): number => Number(this.data.readBigUInt64LE(this.step(8)))
   bool = (): boolean => this.u8() !== 0
   key = (): string => this.data.subarray(this.step(32), this.at).toString('hex')
-  ascii = (length: number): string => this.data.subarray(this.step(length), this.at).toString('latin1')
   skip = (bytes: number): void => void this.step(bytes)
   private step(bytes: number): number {
     const start = this.at
@@ -88,17 +104,18 @@ function expect(what: string, actual: unknown, expected: unknown): void {
 
 const KEY = 32
 const ATTESTERS = 8 * 20
+const ROUTE_TAG = 10
 
-/** aUSD bridge `Config`, tag 7. */
-function ausdConfig(r: Reader): Pick<AusdBridge, 'signers_required' | 'paused'> {
-  expect('aUSD config tag', r.u8(), 7)
+/** `Config`, tag 7. Its pauses hold for every token the program issues. */
+function bridgeConfig(r: Reader): Pick<Bridges, 'signers_required' | 'paused'> {
+  expect('config tag', r.u8(), 7)
   r.skip(1 + KEY) // bump, admin
   if (r.bool()) r.skip(KEY) // pending admin, where one is set
   r.skip(KEY + KEY) // pause authority, bridge authority
   const signers_required = r.u8()
   r.skip(1 + ATTESTERS) // signer count, signer registry
   const flags = r.u8()
-  expect('aUSD pause flags beyond the three known', flags >> 3, 0)
+  expect('pause flags beyond the three known', flags >> 3, 0)
   const set = (bit: number) => (flags & bit) !== 0
   return {
     signers_required,
@@ -106,40 +123,30 @@ function ausdConfig(r: Reader): Pick<AusdBridge, 'signers_required' | 'paused'> 
   }
 }
 
-/** aUSD bridge `AssetConfig`, tag 11. */
-function ausdAsset(r: Reader, mint: string): { decimals: number; supply_cap_atoms: number; treasury_key_set: boolean } {
-  expect('aUSD asset tag', r.u8(), 11)
+/** `AssetConfig`, tag 11: what the program holds for one token. */
+function tokenSettings(r: Reader, mint: string): { decimals: number; supply_cap_atoms: number; treasury_key_set: boolean } {
+  expect('asset tag', r.u8(), 11)
   r.skip(1) // bump
-  expect('aUSD asset mint', r.key(), mint)
+  expect('asset mint', r.key(), mint)
   const decimals = r.u8()
   r.skip(1) // mint authority bump
   return { decimals, supply_cap_atoms: r.u64(), treasury_key_set: r.bool() }
 }
 
-/** aUSD bridge `RouteConfig`, tag 10. */
-function ausdRoute(r: Reader, id: number, mint: string, unit: number): BridgeRoute {
-  expect('aUSD route tag', r.u8(), 10)
+/** `RouteConfig`, tag 10; null for an account that is not one, or is another
+ * token's. */
+function routeOf(r: Reader, mint: string, unit: number): BridgeRoute | null {
+  if (r.u8() !== ROUTE_TAG) return null
   r.skip(1) // bump
-  expect('aUSD route id', r.u32(), id)
-  expect(`aUSD route ${id} mint`, r.key(), mint)
+  const id = r.u32()
+  if (r.key() !== mint) return null
   r.skip(KEY + 1 + 1) // source asset, source decimals, destination length
   return {
     id,
+    network: NETWORKS[id] ?? null,
     min_redemption: r.u64() / unit,
     redemption_fee: r.u64() / unit,
     deposits_enabled: r.bool(),
     redemptions_enabled: r.bool(),
   }
-}
-
-/** BTC bridge config, tag `BRIDGECF`, layout version 1. */
-function btcBridge(r: Reader, mint: string): Pick<AbtcBridge, 'deposit_fee_sats' | 'paused'> {
-  expect('BTC bridge tag', r.ascii(8), 'BRIDGECF')
-  expect('BTC bridge layout version', r.u8(), 1)
-  r.skip(1 + KEY + KEY) // bump, first admin, admin
-  expect('BTC bridge mint', r.key(), mint)
-  r.skip(KEY + 16 * KEY + 1) // custody, operator registry, operator count
-  const deposit_fee_sats = r.u64()
-  r.skip(8 + 4 * 8 + 2 * 2) // miner fee ceiling, deposit and withdrawal limits
-  return { deposit_fee_sats, paused: { deposits: r.bool(), withdrawals: r.bool() } }
 }

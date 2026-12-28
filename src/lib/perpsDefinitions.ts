@@ -26,8 +26,8 @@ export const perpsDefinitions = {
   vaultCollateral: {
     id: 'perps-vault-collateral',
     term: 'Perps vault collateral (on-chain)',
-    short: 'Total collateral recorded on chain in the perps Exchange account: the sum of all trader, maker, fee and insurance account balances. Kept separate from protocol TVL.',
-    long: 'Total aUSD collateral recorded in the perps program’s on-chain Exchange account (`total_balance`), read directly through the public Arch RPC on each snapshot refresh. It equals the sum of every on-chain perps account balance — covering the maker’s collateral, trader deposits, accumulated fees, and the insurance fund — as of the last on-chain settlement batch. It is reported separately from the Overview protocol TVL figure so TVL stays strictly comparable with Arch Prime Analytics’ daily series.',
+    short: 'The aUSD recorded on chain in the perps Exchange account: the sum of all trader, maker, fee and insurance account balances. Kept separate from protocol TVL.',
+    long: 'Total aUSD collateral recorded in the perps program’s on-chain Exchange account (`total_balance`), read directly through the public Arch RPC on each snapshot refresh. It equals the sum of every on-chain perps account balance — covering the maker’s collateral, trader deposits, accumulated fees, and the insurance fund — as of the last on-chain settlement batch. Any other coin an account holds is not part of it. It is reported separately from the Overview protocol TVL figure, which does not include it.',
   },
   makerBacking: {
     id: 'perps-maker-backing',
@@ -49,9 +49,9 @@ export const perpsDefinitions = {
   },
   settlement: {
     id: 'perps-settlement',
-    term: 'Perps settlement & escape hatch',
-    short: 'Orders match off-chain and settle onto Arch in periodic batches (`settle_seq`). If the operator stops, owners can withdraw directly on chain after the exit delay.',
-    long: 'Arch Perps matches trades off-chain in the engine and posts periodic settlement batches to the Arch perps program, updating on-chain account balances and incrementing `settle_seq`. Comparing the engine’s `settle_seq` with the on-chain Exchange account’s `settle_seq` shows whether settlement is in sync. Owners can always request an on-chain withdrawal without the operator and execute it once the program’s `withdraw_delay_s` has elapsed.',
+    term: 'Perps settlement & withdrawals',
+    short: 'Orders match off-chain and settle onto Arch in periodic batches (`settle_seq`). Every withdrawal needs the exchange operator’s signature as well as the owner’s.',
+    long: 'Arch Perps matches trades off-chain in the engine and posts periodic settlement batches to the Arch perps program, updating on-chain account balances and incrementing `settle_seq`. Comparing the engine’s `settle_seq` with the on-chain Exchange account’s `settle_seq` shows whether settlement is in sync. A withdrawal needs two signatures, the owner’s and the exchange operator’s, so collateral cannot be withdrawn while the operator does not sign. An earlier version of the program let an owner withdraw alone after a delay; that exit was removed in December 2026.',
   },
   spreadAndLeverage: {
     id: 'perps-spread-leverage',

@@ -445,47 +445,41 @@ export interface Tokens {
   ausd_transfers_daily: TransfersDaily[]
 }
 
-/** One route of the aUSD bridge: a source of USDC on one network. */
+/** One route of the bridge: a token taken in on one network for one it issues. */
 export interface BridgeRoute {
   id: number
-  /** The smallest redemption request the program accepts, in aUSD. */
+  /** The network deposits come from; null for a route this build does not name. */
+  network: string | null
+  /** The smallest redemption request the program accepts, in the token. */
   min_redemption: number
-  /** What the program charges on a redemption request, in aUSD. */
+  /** What the program charges on a redemption request, in the token. */
   redemption_fee: number
   deposits_enabled: boolean
   redemptions_enabled: boolean
 }
 
-/** The aUSD bridge program's settings, as its accounts on Arch hold them. */
-export interface AusdBridge {
-  /** The program's address (hex). */
-  program: string
-  /** The most aUSD the program lets exist. */
+/** What the bridge program holds for one token it issues. */
+export interface BridgeToken {
+  /** The most of the token the program lets exist. */
   supply_cap: number
-  /** Whether a key that can mint aUSD without a deposit is set. */
+  /** Whether a key that can mint the token without a deposit is set. */
   treasury_key_set: boolean
-  /** Signatures a deposit needs before aUSD is minted for it. */
-  signers_required: number
-  paused: { minting: boolean; redemption_requests: boolean; redemption_settlement: boolean }
   routes: BridgeRoute[]
 }
 
-/** The BTC bridge program's settings, as its accounts on Arch hold them. */
-export interface AbtcBridge {
-  /** The program's address (hex). */
-  program: string
-  deposit_fee_sats: number
-  paused: { deposits: boolean; withdrawals: boolean }
-  /** Whether the account behind the program's mint-before-deposit feature exists. */
-  treasury_credit_set_up: boolean
-}
-
-/** The two bridges' settings, read from the chain in one request. */
+/** The settings of the bridge program that issues aUSD and aBTC, as its
+ * accounts on Arch hold them. */
 export interface Bridges {
   /** When the accounts were read (ISO 8601, UTC). */
   read_at: string
-  ausd: AusdBridge
-  abtc: AbtcBridge
+  /** The program's address (hex). */
+  program: string
+  /** Signatures a deposit needs before a token is minted for it. */
+  signers_required: number
+  /** Pauses of the whole program, both tokens at once. */
+  paused: { minting: boolean; redemption_requests: boolean; redemption_settlement: boolean }
+  ausd: BridgeToken
+  abtc: BridgeToken
 }
 
 export interface Snapshot {

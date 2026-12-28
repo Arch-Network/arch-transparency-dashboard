@@ -41,3 +41,25 @@ export async function readAccounts(rpcUrl: string, addresses: string[]): Promise
     throw new Error(`${rpcUrl} did not read ${address}: ${answer?.error?.message ?? 'no answer'}`)
   })
 }
+
+/** Every account of `size` bytes a program owns, in no particular order. */
+export async function readProgramAccounts(rpcUrl: string, program: string, size: number): Promise<ChainAccount[]> {
+  const res = await fetch(rpcUrl, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 0,
+      method: 'get_program_accounts',
+      params: [[...Buffer.from(program, 'hex')], [{ DataSize: size }]],
+    }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+  if (!res.ok) throw new Error(`${rpcUrl} answered ${res.status}`)
+  const answer = (await res.json()) as { result?: { account: { owner: number[]; data: number[] } }[]; error?: { message: string } }
+  if (!answer.result) throw new Error(`${rpcUrl} did not list ${program}: ${answer.error?.message ?? 'no answer'}`)
+  return answer.result.map(({ account }) => ({
+    owner: Buffer.from(account.owner).toString('hex'),
+    data: Buffer.from(account.data),
+  }))
+}

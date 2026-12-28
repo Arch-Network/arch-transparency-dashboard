@@ -4,9 +4,10 @@ import HeadlineMetric from '../../components/HeadlineMetric'
 import Panel from '../../components/Panel'
 import SourceLine from '../../components/SourceLine'
 import { Badge, KeyValueList, ProgressBar, type Tone } from '../../components/ui'
-import { fmtNum, fmtPct, fmtSpan, fmtTs, fmtUsd } from '../../lib/format'
+import { fmtNum, fmtPct, fmtTs, fmtUsd } from '../../lib/format'
 import { explorerLink, perpsLinks } from '../../lib/links'
 import { perpsDefinitions } from '../../lib/perpsDefinitions'
+import { marketsByClass } from '../../lib/perpsMarketClass'
 import { productColors } from '../../theme'
 
 /** Engine health, maker backing & margin netting, and on-chain Exchange settlement parity. */
@@ -30,7 +31,9 @@ export default function ExchangeHealth({ perps, meta }: { perps: PerpsSnapshot; 
   const settleNote = onChain
     ? settleDelta === 0
       ? `Synced with on-chain Exchange account (#${fmtNum(onChain.settle_seq)})`
-      : `Engine #${fmtNum(perps.settle_seq)} vs chain #${fmtNum(onChain.settle_seq)} (${settleDelta! > 0 ? `+${settleDelta}` : settleDelta} batch lag)`
+      : settleDelta! < 0
+        ? `In sync: the chain, read a moment later, is at #${fmtNum(onChain.settle_seq)}`
+        : `Chain at #${fmtNum(onChain.settle_seq)}, ${settleDelta} behind the engine`
     : `Engine batch #${fmtNum(perps.settle_seq)} (on-chain RPC unread)`
 
   return (
@@ -148,13 +151,13 @@ export default function ExchangeHealth({ perps, meta }: { perps: PerpsSnapshot; 
             {
               label: 'Markets priced / quoted',
               value: `${fmtNum(perps.markets_priced)} / ${fmtNum(perps.markets_quoted)}`,
-              sub: `Of ${fmtNum(perps.markets_total)} listed (${fmtNum(perps.crypto_markets)} crypto · ${fmtNum(perps.tradfi_markets)} TradFi)`,
+              sub: `Of ${fmtNum(perps.markets_total)} listed (${marketsByClass(perps)})`,
             },
             {
-              label: 'Escape-hatch delay',
-              value: onChain ? fmtSpan(onChain.withdraw_delay_s * 1000) : '—',
+              label: 'On-chain withdrawals',
+              value: onChain ? (onChain.paused ? 'Paused' : 'Open') : '—',
               sub: onChain
-                ? `Self-custody exit without operator · ${onChain.paused ? 'Paused' : 'Active'}`
+                ? 'Each needs the exchange operator’s signature as well as the owner’s'
                 : 'On-chain Exchange account unread',
             },
             {

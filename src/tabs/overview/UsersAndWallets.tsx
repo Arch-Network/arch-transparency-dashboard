@@ -8,7 +8,7 @@ import RangeToggle, { RANGES, sliceRange, type Range } from '../../components/Ra
 import SourceLine from '../../components/SourceLine'
 import { Badge } from '../../components/ui'
 import { axisProps, chartMargin, dayAxis, gridProps, tooltipProps } from '../../lib/chart'
-import { definitions } from '../../lib/definitions'
+import { definitions, liveDefinitions } from '../../lib/definitions'
 import { fmtDateShort, fmtNum, fmtPct } from '../../lib/format'
 import { analyticsLinks } from '../../lib/links'
 import { theyaDefinitions } from '../../lib/theyaDefinitions'
@@ -31,6 +31,7 @@ export default function UsersAndWallets({ data }: { data: Snapshot }) {
   const { users, theya, tokens, meta } = data
   const [range, setRange] = useState<Range>('30D')
 
+  const live = liveDefinitions(data)
   const theyaStats = theya?.user_stats ?? null
   if (!users && !theyaStats) return null
 
@@ -96,7 +97,7 @@ export default function UsersAndWallets({ data }: { data: Snapshot }) {
           ? 'Decoded per-program user activity across Arch Prime (cross-program deduplication activates when /v1/protocol/users is deployed).'
           : 'Deduplicated wallets active on Arch Prime, wallets currently holding funds, and Theya custody users.'
       }
-      definition={definitions.protocolUsers}
+      definition={live.protocolUsers}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {isFallback && <Badge tone="warn">Per-program sum</Badge>}
@@ -128,7 +129,7 @@ export default function UsersAndWallets({ data }: { data: Snapshot }) {
             size="figure"
             label={isFallback ? 'Program Users (all-time)' : 'Total Users'}
             value={fmtNum(users.summary.total_users)}
-            definition={definitions.protocolUsers}
+            definition={live.protocolUsers}
             note={
               users.summary.new_users_7d !== null && users.summary.new_users_30d !== null
                 ? `+${fmtNum(users.summary.new_users_7d)} new 7d · +${fmtNum(users.summary.new_users_30d)} new 30d`

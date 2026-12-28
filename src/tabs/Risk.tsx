@@ -36,11 +36,11 @@ export default function Risk({ data }: { data: Snapshot }) {
             <AboutToken
               id="about-abtc"
               title="About aBTC"
-              subtitle="What aBTC is, where its supply came from, and who can create or pause it"
+              subtitle="What aBTC is, how it is issued, and who can create or pause it"
               blocks={aboutAbtc(bridges)}
               other={ARCHUSD_ENABLED ? { label: 'About aUSD', page: 'archusd', anchor: 'about-ausd' } : undefined}
               links={[
-                { label: 'BTC bridge program', href: bridges && explorerLink(meta, 'programs', bridges.abtc.program) },
+                { label: 'Arch bridge program', href: bridges && explorerLink(meta, 'programs', bridges.program) },
                 { label: 'aBTC token', href: tokens && explorerLink(meta, 'tokens', tokens.abtc_mint) },
               ]}
             />

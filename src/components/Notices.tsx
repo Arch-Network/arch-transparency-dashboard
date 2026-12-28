@@ -88,7 +88,7 @@ export default function Notices({ data, error }: { data: Snapshot; error: string
       ? ['The Arch Explorer did not answer, so chain and token figures are left out until the next refresh.']
       : []),
     ...(data.meta.degraded.includes('bridges')
-      ? ['The Arch RPC did not answer, so the aUSD and aBTC bridges’ current settings are left out until the next refresh.']
+      ? ['The Arch RPC did not answer, so the bridge’s current settings for aUSD and aBTC are left out until the next refresh.']
       : []),
     ...(data.meta.degraded.includes('perps')
       ? ['The Arch Perps engine did not answer, so perpetuals figures are left out until the next refresh.']

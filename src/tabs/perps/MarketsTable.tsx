@@ -10,6 +10,7 @@ import { Badge, EmptyState } from '../../components/ui'
 import { fmtNum, fmtPct, fmtPrice, fmtUsd, usdColumn } from '../../lib/format'
 import { perpsLinks } from '../../lib/links'
 import { perpsDefinitions } from '../../lib/perpsDefinitions'
+import { marketsByClass } from '../../lib/perpsMarketClass'
 
 type Filter = 'active' | 'all' | 'crypto' | 'tradfi'
 type SortKey = 'volume' | 'oi' | 'funding' | 'change'
@@ -187,7 +188,7 @@ export default function MarketsTable({ perps, meta }: { perps: PerpsSnapshot; me
       subtitle={
         query.trim()
           ? `Showing ${fmtNum(rows.length)} of ${fmtNum(perps.markets_total)} markets matching “${query.trim()}”`
-          : `Showing ${fmtNum(rows.length)} of ${fmtNum(perps.markets_total)} markets (${fmtNum(perps.crypto_markets)} crypto · ${fmtNum(perps.tradfi_markets)} TradFi)`
+          : `Showing ${fmtNum(rows.length)} of ${fmtNum(perps.markets_total)} markets (${marketsByClass(perps)})`
       }
       definition={perpsDefinitions.spreadAndLeverage}
       actions={
