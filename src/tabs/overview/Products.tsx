@@ -7,6 +7,7 @@ import { fmtNum, fmtUsd, usdColumn } from '../../lib/format'
 import { analyticsLinks, perpsLinks } from '../../lib/links'
 import { usePageHref } from '../../lib/range'
 import type { PageId } from '../../lib/route'
+import { tvlParts } from '../../lib/tvl'
 import { productColors } from '../../theme'
 
 interface ProductRow {
@@ -23,12 +24,11 @@ interface ProductRow {
 }
 
 function productRows({ overview, lend, vaults, perps }: Snapshot): ProductRow[] {
-  const component = (id: TvlComponentId) => overview.tvl_components.find((c) => c.id === id)?.usd
-  const locked = (id: TvlComponentId) => component(id) ?? 0
-  const perpsLocked = component('perps')
+  const locked = (id: TvlComponentId) => overview.tvl_components.find((c) => c.id === id)?.usd ?? 0
+  const perpsLocked = overview.tvl_perps?.usd
   const vaultNet = vaults.reduce((total, v) => total + v.deposits_24h_usd - v.redemptions_24h_usd, 0)
   const credited = overview.lender_interest_method === 'credited'
-  const lockedUsd = usdColumn(overview.tvl_components.map((c) => c.usd))
+  const lockedUsd = usdColumn(tvlParts(overview).map((c) => c.usd))
   const activityUsd = usdColumn([
     lend.net_deposits_24h_usd,
     lend.net_borrowed_24h_usd,
@@ -95,7 +95,8 @@ function productRows({ overview, lend, vaults, perps }: Snapshot): ProductRow[] 
           },
         ]
       : []),
-    ...(perps
+    // Collateral comes from analytics, so the row stays while the perps engine is down.
+    ...(perps || perpsLocked !== undefined
       ? [
           {
             name: 'Arch Perps',
@@ -103,10 +104,10 @@ function productRows({ overview, lend, vaults, perps }: Snapshot): ProductRow[] 
             page: 'perps' as const,
             locked: perpsLocked !== undefined ? lockedUsd(perpsLocked) : 'Not counted',
             lockedNote: 'trader & maker collateral',
-            activity: perps.volume_24h_usd !== null ? activityUsd(perps.volume_24h_usd) : '—',
-            activityNote: `24h vol · ${fmtUsd(perps.gross_open_interest_usd)} OI`,
-            earned: earnedUsd(perps.fees_collected_usd),
-            earnedNote: `taker fees · ${fmtUsd(perps.insurance_fund_usd)} ins.`,
+            activity: perps && perps.volume_24h_usd !== null ? activityUsd(perps.volume_24h_usd) : '—',
+            activityNote: perps ? `24h vol · ${fmtUsd(perps.gross_open_interest_usd)} OI` : 'engine unavailable',
+            earned: perps ? earnedUsd(perps.fees_collected_usd) : '—',
+            earnedNote: perps ? `taker fees · ${fmtUsd(perps.insurance_fund_usd)} ins.` : 'engine unavailable',
           },
         ]
       : []),

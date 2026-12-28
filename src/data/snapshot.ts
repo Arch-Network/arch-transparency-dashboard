@@ -121,9 +121,13 @@ export interface Overview {
    * built the same way. Null without a reading that far back. */
   tvl_change_24h_pct: number | null
   tvl_change_24h_usd: number | null
-  /** In the order the chart stacks them; they add to `tvl_usd`. `perps` is
-   * absent where this analytics build does not serve it. */
+  /** Lending, vaults and pools, in the order the chart stacks them. With
+   * `tvl_perps` they add to `tvl_usd`. */
   tvl_components: TvlComponent[]
+  /** Perps collateral. Null where this analytics build does not serve it. Kept
+   * out of `tvl_components` because a page loaded before perps counted crashes
+   * on a component it does not know, and open tabs keep reading this snapshot. */
+  tvl_perps: TvlComponent | null
   /** `protocol`: the components as analytics' protocol chart serves them.
    * `rebuilt`: an older analytics build counts vault-share banks in its
    * lending component, so that component is rebuilt here bank by bank. */

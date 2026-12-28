@@ -138,8 +138,8 @@ function buildOverview(a: AnalyticsData, series: Series, tvl: TvlReadings, lend:
       { id: 'lend', usd: lendLiquidity, change_24h_pct: tvl.change24h?.lendPct ?? null },
       { id: 'vault', usd: vault, change_24h_pct: tvl.change24h?.vaultPct ?? null },
       { id: 'swap', usd: swap, change_24h_pct: tvl.change24h?.swapPct ?? null },
-      ...(perps !== null ? [{ id: 'perps' as const, usd: perps, change_24h_pct: tvl.change24h?.perpsPct ?? null }] : []),
     ],
+    tvl_perps: perps !== null ? { id: 'perps', usd: perps, change_24h_pct: tvl.change24h?.perpsPct ?? null } : null,
     tvl_method: a.legacyTvl ? 'rebuilt' : 'protocol',
     tvl_left_out: a.legacyTvl
       ? []

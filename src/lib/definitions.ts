@@ -237,7 +237,7 @@ export function liveDefinitions({ meta, overview, lend, users }: Snapshot) {
     .sort()
   const products = alsoCoinbase.flatMap((symbol) => COINBASE_PRODUCT[symbol] ?? [])
   const withPropAmm = overview.propamm_volume_cum_usd !== null
-  const withPerps = overview.tvl_components.some((c) => c.id === 'perps')
+  const withPerps = overview.tvl_perps != null
   const credited = overview.lender_interest_method === 'credited'
   const closedHoursAtClose = meta.data_revision >= CLOSED_HOURS_AT_CLOSE_REVISION
   const borrowPrice = closedHoursAtClose

@@ -20,6 +20,7 @@ import { axisProps, chartMargin, dayAxis, gridProps, legendProps, lineProps, too
 import { liveDefinitions } from '../../lib/definitions'
 import { fmtDateShort, fmtUsd } from '../../lib/format'
 import { analyticsLinks } from '../../lib/links'
+import { tvlParts } from '../../lib/tvl'
 import { colors, productColors } from '../../theme'
 
 const PARTS: Record<TvlComponentId, { label: string; dataKey: keyof TvlDaily; color: string }> = {
@@ -87,7 +88,7 @@ function TvlChart({ data }: { data: Snapshot }) {
             labelFormatter={(d: string) => (d === today ? `${fmtDateShort(d)} · now` : fmtDateShort(d))}
           />
           <Legend {...legendProps} />
-          {overview.tvl_components.map(({ id }) => (
+          {tvlParts(overview).map(({ id }) => (
             <Area
               key={id}
               type="monotone"

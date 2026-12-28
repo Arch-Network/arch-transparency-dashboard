@@ -89,15 +89,16 @@ check('TVL change over 24 hours is given in dollars and for each product', () =>
       ['lend', 20600],
       ['vault', 15000],
       ['swap', 3000],
-      ['perps', 6000],
     ],
   )
+  // Apart from the others: a page loaded before perps counted crashes on a component it does not know.
+  assert.equal(overview.tvl_perps?.usd, 6000)
   // A day earlier: lending 19,000, vaults 13,500, pools 2,500, perps 5,000.
-  const [lend, vault, swap, perps] = overview.tvl_components
+  const [lend, vault, swap] = overview.tvl_components
   near(lend.change_24h_pct, (1600 / 19000) * 100, 'lend change')
   near(vault.change_24h_pct, (1500 / 13500) * 100, 'vault change')
   near(swap.change_24h_pct, 20, 'swap change')
-  near(perps.change_24h_pct, 20, 'perps change')
+  near(overview.tvl_perps?.change_24h_pct ?? null, 20, 'perps change')
   assert.match(liveDefinitions(current).tvl.long, /collateral in Arch Perps\. Each asset is counted once/)
 })
 
@@ -512,7 +513,7 @@ check('older build: lending TVL is rebuilt without the vault-share bank', () => 
   near(overview.tvl_usd, 42600, 'tvl_usd')
   // This build serves no perps collateral: no component, no zero, and the page says so.
   assert.ok(series.tvl_daily.every((r) => r.perps_usd === null))
-  assert.ok(!overview.tvl_components.some((c) => c.id === 'perps'))
+  assert.equal(overview.tvl_perps, null)
   assert.match(liveDefinitions(older).tvl.long, /Collateral in Arch Perps is not included/)
   // Hourly totals less the share bank: 28,500 now against 26,000 a day earlier.
   near(overview.tvl_change_24h_pct, (2500 / 26000) * 100, 'tvl_change_24h_pct')
