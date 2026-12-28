@@ -253,7 +253,18 @@ export type BankChart = (bank: string, metric: string, interval: '1d' | '1h') =>
 const HOUR_MS = 3_600_000
 const DAY_MS = 86_400_000
 
-export async function fetchAnalytics(get: GetJson, cfg: Config, now: Date): Promise<AnalyticsData> {
+export async function fetchAnalytics(request: GetJson, cfg: Config, now: Date): Promise<AnalyticsData> {
+  // Only start a read once the previous one succeeded. A concurrency limiter
+  // alone would drain the entire queue even after Promise.all rejected.
+  let tail: Promise<unknown> = Promise.resolve()
+  function enqueue<T>(read: () => Promise<T>): Promise<T> {
+    const result = tail.then(read)
+    tail = result
+    return result
+  }
+  const get: GetJson = <T>(path: string) => enqueue(() => request<T>(path))
+  const optional = <T>(path: string) => enqueue(() => orNullIfNotServed(request<T>(path)))
+
   // A constant `from` keeps each daily URL identical between snapshots, so it
   // hits the analytics response cache. The hourly TVL window is aligned to
   // the hour for the same reason.
@@ -298,9 +309,9 @@ export async function fetchAnalytics(get: GetJson, cfg: Config, now: Date): Prom
     get<{ markets: RawMarket[] }>('/v1/markets').then((r) => r.markets),
     get<{ vaults: RawVault[] }>('/v1/vaults').then((r) => r.vaults),
     get<RawProtocolLending>('/v1/protocol/lending'),
-    orNullIfNotServed(get<RawLoanBook>('/v1/lending/positions')),
-    orNullIfNotServed(get<RawProtocolUsers>('/v1/protocol/users?days=90')),
-    orNullIfNotServed(get<RawProgramsResponse>('/v1/programs')),
+    optional<RawLoanBook>('/v1/lending/positions'),
+    optional<RawProtocolUsers>('/v1/protocol/users?days=90'),
+    optional<RawProgramsResponse>('/v1/programs'),
     daily('tvl'),
     hourly('tvl', hourlyFrom),
     daily('volume'),
