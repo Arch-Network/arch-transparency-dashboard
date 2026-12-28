@@ -23,13 +23,12 @@ interface ProductRow {
 }
 
 function productRows({ overview, lend, vaults, perps }: Snapshot): ProductRow[] {
-  const locked = (id: TvlComponentId) => overview.tvl_components.find((c) => c.id === id)?.usd ?? 0
+  const component = (id: TvlComponentId) => overview.tvl_components.find((c) => c.id === id)?.usd
+  const locked = (id: TvlComponentId) => component(id) ?? 0
+  const perpsLocked = component('perps')
   const vaultNet = vaults.reduce((total, v) => total + v.deposits_24h_usd - v.redemptions_24h_usd, 0)
   const credited = overview.lender_interest_method === 'credited'
-  const lockedUsd = usdColumn([
-    ...overview.tvl_components.map((c) => c.usd),
-    perps?.on_chain?.total_balance_usd ?? perps?.maker_equity_usd,
-  ])
+  const lockedUsd = usdColumn(overview.tvl_components.map((c) => c.usd))
   const activityUsd = usdColumn([
     lend.net_deposits_24h_usd,
     lend.net_borrowed_24h_usd,
@@ -102,8 +101,8 @@ function productRows({ overview, lend, vaults, perps }: Snapshot): ProductRow[] 
             name: 'Arch Perps',
             color: productColors.perps,
             page: 'perps' as const,
-            locked: perps.on_chain ? lockedUsd(perps.on_chain.total_balance_usd) : 'Not counted',
-            lockedNote: perps.on_chain ? 'vault collateral (ex-TVL)' : `maker ${fmtUsd(perps.maker_equity_usd)}`,
+            locked: perpsLocked !== undefined ? lockedUsd(perpsLocked) : 'Not counted',
+            lockedNote: 'trader & maker collateral',
             activity: perps.volume_24h_usd !== null ? activityUsd(perps.volume_24h_usd) : '—',
             activityNote: `24h vol · ${fmtUsd(perps.gross_open_interest_usd)} OI`,
             earned: earnedUsd(perps.fees_collected_usd),

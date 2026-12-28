@@ -96,7 +96,13 @@ function buildSeries(a: AnalyticsData, e: ExplorerData | null, axis: string[], t
   const firstTx = e ? e.txVolume.findIndex((d) => d.count > 0) : -1
 
   return {
-    tvl_daily: axis.map((date, i) => ({ date, swap_usd: tvl.swap[i], lend_usd: tvl.lend[i], vault_usd: tvl.vault[i] })),
+    tvl_daily: axis.map((date, i) => ({
+      date,
+      swap_usd: tvl.swap[i],
+      lend_usd: tvl.lend[i],
+      vault_usd: tvl.vault[i],
+      perps_usd: tvl.perps && tvl.perps[i],
+    })),
     volume_daily: axis.map((date, i) => ({
       date,
       pool_usd: pool[i],
@@ -123,14 +129,16 @@ function buildOverview(a: AnalyticsData, series: Series, tvl: TvlReadings, lend:
   const swap = tvl.swap.at(-1) ?? 0
   const lendLiquidity = tvl.lend.at(-1) ?? 0
   const vault = tvl.vault.at(-1) ?? 0
+  const perps = tvl.perps && (tvl.perps.at(-1) ?? 0)
   return {
-    tvl_usd: swap + lendLiquidity + vault,
+    tvl_usd: swap + lendLiquidity + vault + (perps ?? 0),
     tvl_change_24h_pct: tvl.change24h?.pct ?? null,
     tvl_change_24h_usd: tvl.change24h?.usd ?? null,
     tvl_components: [
       { id: 'lend', usd: lendLiquidity, change_24h_pct: tvl.change24h?.lendPct ?? null },
       { id: 'vault', usd: vault, change_24h_pct: tvl.change24h?.vaultPct ?? null },
       { id: 'swap', usd: swap, change_24h_pct: tvl.change24h?.swapPct ?? null },
+      ...(perps !== null ? [{ id: 'perps' as const, usd: perps, change_24h_pct: tvl.change24h?.perpsPct ?? null }] : []),
     ],
     tvl_method: a.legacyTvl ? 'rebuilt' : 'protocol',
     tvl_left_out: a.legacyTvl

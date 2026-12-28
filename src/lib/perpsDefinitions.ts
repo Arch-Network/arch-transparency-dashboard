@@ -26,8 +26,8 @@ export const perpsDefinitions = {
   vaultCollateral: {
     id: 'perps-vault-collateral',
     term: 'Perps vault collateral (on-chain)',
-    short: 'The aUSD recorded on chain in the perps Exchange account: the sum of all trader, maker, fee and insurance account balances. Kept separate from protocol TVL.',
-    long: 'Total aUSD collateral recorded in the perps program’s on-chain Exchange account (`total_balance`), read directly through the public Arch RPC on each snapshot refresh. It equals the sum of every on-chain perps account balance — covering the maker’s collateral, trader deposits, accumulated fees, and the insurance fund — as of the last on-chain settlement batch. Any other coin an account holds is not part of it. It is reported separately from the Overview protocol TVL figure, which does not include it.',
+    short: 'The aUSD recorded on chain in the perps Exchange account: the sum of all trader, maker, fee and insurance account balances.',
+    long: 'Total aUSD collateral recorded in the perps program’s on-chain Exchange account (`total_balance`), read directly through the public Arch RPC on each snapshot refresh. It equals the sum of every on-chain perps account balance — covering the maker’s collateral, trader deposits, accumulated fees, and the insurance fund — as of the last on-chain settlement batch. Any other coin an account holds is not part of it. The Overview’s TVL counts perps collateral from Arch Prime Analytics’ own reading, which adds those other coins at their reference prices, so the two figures can differ.',
   },
   makerBacking: {
     id: 'perps-maker-backing',

@@ -309,17 +309,17 @@ export const analytics: AnalyticsData = {
   },
   // No row on the 2nd: its levels hold the 1st's.
   tvlDaily: [
-    { t: day(1), swap_liquidity_usd: '1000', lend_available_usd: '10000', vault_assets_usd: '5000' },
-    { t: day(3), swap_liquidity_usd: '2000', lend_available_usd: '18000', vault_assets_usd: '12000' },
-    { t: day(4), swap_liquidity_usd: '3000', lend_available_usd: '20600', vault_assets_usd: '15000' },
+    { t: day(1), swap_liquidity_usd: '1000', lend_available_usd: '10000', vault_assets_usd: '5000', perps_collateral_usd: null },
+    { t: day(3), swap_liquidity_usd: '2000', lend_available_usd: '18000', vault_assets_usd: '12000', perps_collateral_usd: '4000' },
+    { t: day(4), swap_liquidity_usd: '3000', lend_available_usd: '20600', vault_assets_usd: '15000', perps_collateral_usd: '6000' },
   ],
-  // 24 hours before the last reading stands 35,000. The 13:00 row lacks a
-  // vault reading and holds the one before it.
+  // 24 hours before the last reading stands 40,000: the 12:00 row lacks a
+  // perps reading and holds the 5,000 before it, as 13:00 holds the vaults'.
   tvlHourly: [
-    { t: hour(3, 11), swap_liquidity_usd: '2500', lend_available_usd: '18000', vault_assets_usd: '13000' },
-    { t: hour(3, 12), swap_liquidity_usd: '2500', lend_available_usd: '19000', vault_assets_usd: '13500' },
-    { t: hour(3, 13), swap_liquidity_usd: '2600', lend_available_usd: '19000', vault_assets_usd: null },
-    { t: hour(4, 12), swap_liquidity_usd: '3000', lend_available_usd: '20600', vault_assets_usd: '15000' },
+    { t: hour(3, 11), swap_liquidity_usd: '2500', lend_available_usd: '18000', vault_assets_usd: '13000', perps_collateral_usd: '5000' },
+    { t: hour(3, 12), swap_liquidity_usd: '2500', lend_available_usd: '19000', vault_assets_usd: '13500', perps_collateral_usd: null },
+    { t: hour(3, 13), swap_liquidity_usd: '2600', lend_available_usd: '19000', vault_assets_usd: null, perps_collateral_usd: '5500' },
+    { t: hour(4, 12), swap_liquidity_usd: '3000', lend_available_usd: '20600', vault_assets_usd: '15000', perps_collateral_usd: '6000' },
   ],
   volumeDaily: [
     { t: day(1), volume_usd: '100', propamm_volume_usd: '50' },
