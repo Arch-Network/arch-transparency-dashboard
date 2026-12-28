@@ -28,7 +28,7 @@ export function buildLend(a: AnalyticsData, symbolOf: SymbolOf, today: string, c
     utilization_pct: supplied > 0 ? (borrowed / supplied) * 100 : 0,
     net_deposits_24h_usd: sum(markets.map((m) => m.net_deposits_24h_usd ?? 0)),
     net_borrowed_24h_usd: sum(markets.map((m) => m.net_borrowed_24h_usd ?? 0)),
-    loan_book: a.loanBook && summarizeLoanBook(a.loanBook, symbolOf, priceLinks(a, cfg)),
+    loan_book: a.loanBook && summarizeLoanBook(a.loanBook, symbolOf, priceLinks(a, cfg), (mint) => shareMints.has(mint)),
     emode_pairings: emodePairings(a.markets, markets),
     borrow_events: l.borrow_events,
     borrowers: l.borrowers,
